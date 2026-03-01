@@ -6,15 +6,15 @@
 
     <el-card>
       <el-table :data="reviewRequests" v-loading="loading" style="width: 100%">
-        <el-table-column prop="vulnerability_title" label="漏洞标题" min-width="200">
+        <el-table-column prop="vulnerabilityTitle" label="漏洞标题" min-width="200">
           <template #default="{ row }">
-            <router-link :to="`/vulnerabilities/${row.vulnerability_id}`" class="vuln-link">
-              {{ row.vulnerability_title }}
+            <router-link :to="`/vulnerabilities/${row.vulnerabilityId}`" class="vuln-link">
+              {{ row.vulnerabilityTitle }}
             </router-link>
           </template>
         </el-table-column>
-        <el-table-column prop="project_name" label="所属项目" width="150" />
-        <el-table-column prop="submitter_username" label="提交人" width="120" />
+        <el-table-column prop="projectName" label="所属项目" width="150" />
+        <el-table-column prop="submitterName" label="提交人" width="120" />
         <el-table-column prop="severity" label="严重程度" width="100">
           <template #default="{ row }">
             <el-tag :type="getSeverityType(row.severity)" size="small">
@@ -22,7 +22,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="submitted_at" label="提交时间" width="180" />
+        <el-table-column prop="submittedAt" label="提交时间" width="180" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button type="success" link @click="handleApprove(row)">通过</el-button>
@@ -107,7 +107,7 @@ const handleApprove = async (row: ReviewRequest) => {
       confirmButtonText: '确定',
       cancelButtonText: '取消'
     })
-    await reviewApi.approve(row.vulnerability_id, value)
+    await reviewApi.approve(row.id, value)
     ElMessage.success('已通过审核')
     fetchReviews()
   } catch (error: any) {
@@ -126,7 +126,7 @@ const handleReject = async (row: ReviewRequest) => {
       inputPattern: /.+/,
       inputErrorMessage: '请输入拒绝原因'
     })
-    await reviewApi.reject(row.vulnerability_id, value)
+    await reviewApi.reject(row.id, value)
     ElMessage.success('已拒绝')
     fetchReviews()
   } catch (error: any) {
@@ -170,12 +170,7 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: 24px;
-}
-
-.page-header h1 {
-  font-size: 24px;
-  color: #303133;
+  margin-bottom: 20px;
 }
 
 .vuln-link {
@@ -188,7 +183,7 @@ onMounted(() => {
 }
 
 .pagination {
-  margin-top: 24px;
+  margin-top: 20px;
   display: flex;
   justify-content: flex-end;
 }

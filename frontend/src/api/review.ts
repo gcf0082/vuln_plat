@@ -7,11 +7,11 @@ export const reviewApi = {
     return request.get<ApiResponse<PaginatedResponse<ReviewRequest>>>('/reviews/pending', { params })
   },
 
-  approve: (vulnerabilityId: number, comment?: string) => {
-    return request.post<ApiResponse<void>>(`/vulnerabilities/${vulnerabilityId}/approve`, { comment })
+  approve: (reviewId: number, comment?: string) => {
+    return request.post<ApiResponse<void>>(`/reviews/${reviewId}/approve?remark=${comment || ''}`)
   },
 
-  reject: (vulnerabilityId: number, comment?: string) => {
-    return request.post<ApiResponse<void>>(`/vulnerabilities/${vulnerabilityId}/reject`, { comment })
+  reject: (reviewId: number, comment?: string) => {
+    return request.post<ApiResponse<void>>(`/reviews/${reviewId}/reject?remark=${comment || ''}`)
   }
 }

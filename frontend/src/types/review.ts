@@ -1,13 +1,13 @@
 export interface ReviewRequest {
   id: number
-  vulnerability_id: number
-  vulnerability_title: string
-  project_id: number
-  project_name: string
-  submitted_by: number
-  submitter_username: string
+  vulnerabilityId: number
+  vulnerabilityTitle: string
+  projectId: number
+  projectName: string
+  submitterId: number
+  submitterName: string
   severity: string
-  submitted_at: string
+  submittedAt: string
 }
 
 export interface ReviewDecision {
