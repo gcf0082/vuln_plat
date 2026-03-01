@@ -48,8 +48,8 @@
         <el-table-column prop="description" label="描述" min-width="250" show-overflow-tooltip />
         <el-table-column prop="project_type" label="类型" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.projectType === 'public' ? 'success' : ''" size="small">
-              {{ row.projectType === 'public' ? '公开' : '私有' }}
+            <el-tag :type="row.projectType === 'PUBLIC' ? 'success' : ''" size="small">
+              {{ row.projectType === 'PUBLIC' ? '公开' : '私有' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -119,8 +119,6 @@ const fetchProjects = async () => {
       page: pagination.page,
       size: pagination.size
     }
-    if (filterStatus.value) params.status = filterStatus.value
-    if (filterType.value) params.project_type = filterType.value
     if (searchKeyword.value) params.search = searchKeyword.value
 
     const data = await projectStore.fetchProjects(params)
