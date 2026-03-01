@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: vuln-plat-backend
+  profiles:
+    active: dev

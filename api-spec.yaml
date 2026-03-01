@@ -1,0 +1,2816 @@
+openapi: 3.0.3
+info:
+  title: 漏洞星球 API
+  description: |
+    漏洞星球 (VulnPlanet) 是一个面向企业的漏洞众测平台
+    
+    ## 功能模块
+    - 项目管理
+    - 漏洞提交与审核
+    - 草稿功能
+    - 用户管理
+    - 用户组管理
+    
+    ## 认证方式
+    Demo 阶段暂不实现认证，所有接口开放访问。
+    后续阶段将使用 Bearer Token (JWT) 认证。
+  version: 1.0.0
+  contact:
+    name: VulnPlanet Team
+  license:
+    name: MIT
+
+servers:
+  - url: /api/v1
+    description: API v1 版本
+
+tags:
+  - name: 项目
+    description: 项目管理相关接口
+  - name: 漏洞
+    description: 漏洞提交、查询、审核相关接口
+  - name: 审核
+    description: 漏洞审核相关接口
+  - name: 首页统计
+    description: 首页数据统计相关接口
+  - name: 用户
+    description: 用户管理相关接口
+  - name: 用户组
+    description: 用户组管理相关接口
+  - name: 文件上传
+    description: 文件上传相关接口
+
+paths:
+  /projects:
+    get:
+      tags:
+        - 项目
+      summary: 项目列表
+      description: 获取项目列表，支持分页、搜索、筛选
+      operationId: listProjects
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/OrderParam'
+        - name: status
+          in: query
+          description: 项目状态筛选
+          schema:
+            $ref: '#/components/schemas/ProjectStatus'
+        - name: project_type
+          in: query
+          description: 项目类型筛选
+          schema:
+            $ref: '#/components/schemas/ProjectType'
+        - name: search
+          in: query
+          description: 关键词搜索（名称、描述）
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjectResponse'
+              examples:
+                success:
+                  summary: 项目列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        name: Example Corp Bug Bounty
+                        slug: example-corp
+                        description: Example Corp 漏洞众测计划
+                        project_type: public
+                        visibility: global
+                        status: active
+                        created_by: 1
+                        created_at: '2026-03-01T10:00:00Z'
+                      - id: 2
+                        name: Test Project
+                        slug: test-project
+                        description: 测试项目
+                        project_type: private
+                        visibility: private
+                        status: draft
+                        created_by: 1
+                        created_at: '2026-03-01T11:00:00Z'
+                    pagination:
+                      page: 1
+                      page_size: 20
+                      total: 2
+                      total_pages: 1
+        '400':
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_page:
+                  summary: 页码参数错误
+                  value:
+                    success: false
+                    error:
+                      code: '0001'
+                      message: 请求参数无效
+    post:
+      tags:
+        - 项目
+      summary: 创建项目
+      description: 创建新的漏洞众测项目
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+            examples:
+              public_project:
+                summary: 创建公开项目
+                value:
+                  name: Example Corp Bug Bounty
+                  slug: example-corp
+                  description: Example Corp 漏洞众测计划
+                  project_type: public
+                  visibility: global
+                  disclosure_policy: |
+                    我们采用全披露政策。漏洞确认后 90 天公开披露。
+                  rules: |
+                    禁止的行为：
+                    - 拒绝服务攻击
+                    - 暴力破解
+                    - 社交工程
+              private_project:
+                summary: 创建私有项目
+                value:
+                  name: Internal Security Test
+                  slug: internal-test
+                  description: 内部安全测试项目
+                  project_type: private
+                  visibility: private
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+              examples:
+                success:
+                  summary: 项目创建成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      name: Example Corp Bug Bounty
+                      slug: example-corp
+                      description: Example Corp 漏洞众测计划
+                      project_type: public
+                      visibility: global
+                      status: active
+                      created_by: 1
+                      created_at: '2026-03-01T10:00:00Z'
+        '400':
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                validation_error:
+                  summary: 验证错误
+                  value:
+                    success: false
+                    error:
+                      code: '0001'
+                      message: 请求参数验证失败
+                      details:
+                        - field: name
+                          message: 项目名称不能为空
+                        - field: slug
+                          message: 项目 slug 不能为空
+        '409':
+          description: 资源冲突
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                duplicate_slug:
+                  summary: Slug 已存在
+                  value:
+                    success: false
+                    error:
+                      code: '0302'
+                      message: 项目 slug 已存在
+                duplicate_name:
+                  summary: 名称已存在
+                  value:
+                    success: false
+                    error:
+                      code: '0304'
+                      message: 项目名称已存在
+
+  /projects/stats:
+    get:
+      tags:
+        - 项目
+      summary: 项目统计
+      description: 获取项目统计数据
+      operationId: getProjectStats
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectStatsResponse'
+              examples:
+                success:
+                  summary: 项目统计成功响应
+                  value:
+                    success: true
+                    data:
+                      total_projects: 25
+                      active_projects: 18
+                      public_projects: 15
+                      private_projects: 10
+                      total_vulnerabilities: 350
+                      total_members: 120
+
+  /projects/{id}:
+    get:
+      tags:
+        - 项目
+      summary: 项目详情
+      description: 获取指定项目的详细信息
+      operationId: getProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+              examples:
+                success:
+                  summary: 项目详情成功响应
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      name: Example Corp Bug Bounty
+                      slug: example-corp
+                      description: Example Corp 漏洞众测计划
+                      project_type: public
+                      visibility: global
+                      status: active
+                      disclosure_policy: 全披露政策说明...
+                      rules: 禁止测试的行为...
+                      created_by: 1
+                      created_at: '2026-03-01T10:00:00Z'
+                      updated_at: '2026-03-01T10:00:00Z'
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+    put:
+      tags:
+        - 项目
+      summary: 更新项目
+      description: 更新指定项目的信息
+      operationId: updateProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+            examples:
+              update_info:
+                summary: 更新项目信息
+                value:
+                  name: Updated Project Name
+                  description: 更新后的项目描述
+                  status: active
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+              examples:
+                success:
+                  summary: 项目更新成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      name: Updated Project Name
+                      slug: example-corp
+                      description: 更新后的项目描述
+                      project_type: public
+                      visibility: global
+                      status: active
+                      created_by: 1
+                      updated_at: '2026-03-01T12:00:00Z'
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+        '409':
+          description: 资源冲突
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                duplicate_slug:
+                  summary: Slug 已存在
+                  value:
+                    success: false
+                    error:
+                      code: '0302'
+                      message: 项目 slug 已存在
+    delete:
+      tags:
+        - 项目
+      summary: 删除项目
+      description: 软删除指定项目
+      operationId: deleteProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              examples:
+                success:
+                  summary: 项目删除成功
+                  value:
+                    success: true
+                    message: 项目删除成功
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+
+  /projects/{id}/scopes:
+    get:
+      tags:
+        - 项目
+      summary: 资产范围列表
+      description: 获取指定项目的资产范围列表
+      operationId: listProjectScopes
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeListResponse'
+              examples:
+                success:
+                  summary: 资产范围列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        project_id: 1
+                        scope_type: domain
+                        scope_value: '*.example.com'
+                        is_active: true
+                        created_at: '2026-03-01T10:00:00Z'
+                      - id: 2
+                        project_id: 1
+                        scope_type: ip_range
+                        scope_value: 192.168.1.0/24
+                        is_active: true
+                        created_at: '2026-03-01T10:00:00Z'
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+    post:
+      tags:
+        - 项目
+      summary: 添加资产范围
+      description: 为指定项目添加资产范围
+      operationId: addProjectScope
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScopeRequest'
+            examples:
+              domain_scope:
+                summary: 添加域名范围
+                value:
+                  scope_type: domain
+                  scope_value: '*.example.com'
+              ip_range_scope:
+                summary: 添加 IP 范围
+                value:
+                  scope_type: ip_range
+                  scope_value: 192.168.1.0/24
+              url_scope:
+                summary: 添加 URL 范围
+                value:
+                  scope_type: url
+                  scope_value: https://www.example.com/api/*
+      responses:
+        '201':
+          description: 添加成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeResponse'
+              examples:
+                success:
+                  summary: 资产范围添加成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      project_id: 1
+                      scope_type: domain
+                      scope_value: '*.example.com'
+                      is_active: true
+                      created_at: '2026-03-01T10:00:00Z'
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+
+  /projects/{id}/scopes/{scopeId}:
+    delete:
+      tags:
+        - 项目
+      summary: 删除资产范围
+      description: 删除指定项目的资产范围
+      operationId: deleteProjectScope
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+        - $ref: '#/components/parameters/ScopeIdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              examples:
+                success:
+                  summary: 资产范围删除成功
+                  value:
+                    success: true
+                    message: 资产范围删除成功
+        '404':
+          description: 项目或范围不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目或范围不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+
+  /projects/{id}/members:
+    get:
+      tags:
+        - 项目
+      summary: 项目成员列表
+      description: 获取指定项目的成员列表
+      operationId: listProjectMembers
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListResponse'
+              examples:
+                success:
+                  summary: 项目成员列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        project_id: 1
+                        user_id: 1
+                        user:
+                          id: 1
+                          username: admin
+                          email: admin@example.com
+                        role: admin
+                        created_at: '2026-03-01T10:00:00Z'
+                      - id: 2
+                        project_id: 1
+                        user_id: 2
+                        user:
+                          id: 2
+                          username: researcher
+                          email: researcher@example.com
+                        role: member
+                        created_at: '2026-03-01T11:00:00Z'
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+    post:
+      tags:
+        - 项目
+      summary: 添加项目成员
+      description: 为指定项目添加成员
+      operationId: addProjectMember
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMemberRequest'
+            examples:
+              add_admin:
+                summary: 添加管理员
+                value:
+                  user_id: 2
+                  role: admin
+              add_member:
+                summary: 添加普通成员
+                value:
+                  user_id: 3
+                  role: member
+      responses:
+        '201':
+          description: 添加成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberResponse'
+              examples:
+                success:
+                  summary: 项目成员添加成功
+                  value:
+                    success: true
+                    data:
+                      id: 3
+                      project_id: 1
+                      user_id: 3
+                      role: member
+                      created_at: '2026-03-01T12:00:00Z'
+        '403':
+          description: 无权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: 无项目访问权限
+                  value:
+                    success: false
+                    error:
+                      code: '0303'
+                      message: 无项目访问权限
+
+  /projects/{id}/members/{userId}:
+    delete:
+      tags:
+        - 项目
+      summary: 移除项目成员
+      description: 从指定项目移除成员
+      operationId: removeProjectMember
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '200':
+          description: 移除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              examples:
+                success:
+                  summary: 项目成员移除成功
+                  value:
+                    success: true
+                    message: 项目成员移除成功
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+
+  /vulnerabilities:
+    get:
+      tags:
+        - 漏洞
+      summary: 漏洞列表
+      description: 获取漏洞列表，支持分页、筛选、排序
+      operationId: listVulnerabilities
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/OrderParam'
+        - name: project_id
+          in: query
+          description: 项目 ID 筛选
+          schema:
+            type: integer
+        - name: status
+          in: query
+          description: 漏洞状态筛选
+          schema:
+            $ref: '#/components/schemas/VulnerabilityStatus'
+        - name: severity
+          in: query
+          description: 严重等级筛选
+          schema:
+            $ref: '#/components/schemas/VulnerabilitySeverity'
+        - name: vulnerability_type
+          in: query
+          description: 漏洞类型筛选
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        title: SQL 注入漏洞 in /api/login
+                        description: 在登录接口发现 SQL 注入漏洞...
+                        vulnerability_type: sql_injection
+                        severity: high
+                        cvss_score: 7.5
+                        status: confirmed
+                        project_id: 1
+                        project_name: Example Corp
+                        reporter_id: 2
+                        created_at: '2026-03-01T10:00:00Z'
+                      - id: 2
+                        title: XSS 漏洞 in /search
+                        description: 搜索功能存在 XSS 漏洞...
+                        vulnerability_type: xss
+                        severity: medium
+                        cvss_score: 5.4
+                        status: pending_review
+                        project_id: 1
+                        project_name: Example Corp
+                        reporter_id: 3
+                        created_at: '2026-03-01T11:00:00Z'
+                    pagination:
+                      page: 1
+                      page_size: 20
+                      total: 45
+                      total_pages: 3
+    post:
+      tags:
+        - 漏洞
+      summary: 提交漏洞
+      description: 提交新的漏洞报告
+      operationId: submitVulnerability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVulnerabilityRequest'
+            examples:
+              sql_injection:
+                summary: SQL 注入漏洞
+                value:
+                  title: SQL 注入漏洞 in /api/login
+                  description: |
+                    在登录接口发现 SQL 注入漏洞。
+                    
+                    攻击者可以通过构造特殊输入绕过身份验证。
+                  vulnerability_type: sql_injection
+                  severity: high
+                  cvss_score: 7.5
+                  cvss_vector: AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+                  project_id: 1
+                  impact: 可导致数据库数据泄露
+                  steps_to_reproduce: |
+                    1. 访问 /api/login 接口
+                    2. 输入 payload: admin' OR '1'='1
+                    3. 观察到登录成功
+                  remediation: 使用参数化查询替代字符串拼接
+              xss:
+                summary: XSS 漏洞
+                value:
+                  title: XSS 漏洞 in /search
+                  description: 搜索功能存在反射型 XSS 漏洞
+                  vulnerability_type: xss
+                  severity: medium
+                  cvss_score: 5.4
+                  project_id: 1
+                  impact: 可导致用户会话被窃取
+                  steps_to_reproduce: |
+                    1. 访问 /search?q=<script>alert(1)</script>
+                    2. 观察到弹窗
+                  remediation: 对用户输入进行 HTML 实体编码
+      responses:
+        '201':
+          description: 提交成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞提交成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: SQL 注入漏洞 in /api/login
+                      description: 在登录接口发现 SQL 注入漏洞...
+                      vulnerability_type: sql_injection
+                      severity: high
+                      cvss_score: 7.5
+                      cvss_vector: AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+                      status: new
+                      project_id: 1
+                      reporter_id: 2
+                      created_at: '2026-03-01T10:00:00Z'
+        '400':
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                validation_error:
+                  summary: 验证错误
+                  value:
+                    success: false
+                    error:
+                      code: '0001'
+                      message: 请求参数验证失败
+                      details:
+                        - field: title
+                          message: 漏洞标题不能为空
+                        - field: description
+                          message: 漏洞描述不能为空
+                        - field: severity
+                          message: 严重等级无效
+        '404':
+          description: 项目不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                project_not_found:
+                  summary: 项目不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0301'
+                      message: 项目不存在
+
+  /vulnerabilities/stats:
+    get:
+      tags:
+        - 漏洞
+      summary: 漏洞统计
+      description: 获取漏洞统计数据
+      operationId: getVulnerabilityStats
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityStatsResponse'
+              examples:
+                success:
+                  summary: 漏洞统计成功响应
+                  value:
+                    success: true
+                    data:
+                      total: 350
+                      by_severity:
+                        critical: 10
+                        high: 50
+                        medium: 150
+                        low: 100
+                        info: 40
+                      by_status:
+                        new: 30
+                        pending_review: 50
+                        reviewing: 20
+                        confirmed: 200
+                        rejected: 50
+                      by_type:
+                        sql_injection: 80
+                        xss: 100
+                        csrf: 30
+                        other: 140
+
+  /vulnerabilities/{id}:
+    get:
+      tags:
+        - 漏洞
+      summary: 漏洞详情
+      description: 获取指定漏洞的详细信息
+      operationId: getVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞详情成功响应
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: SQL 注入漏洞 in /api/login
+                      description: |
+                        在登录接口发现 SQL 注入漏洞。
+                        
+                        攻击者可以通过构造特殊输入绕过身份验证。
+                      vulnerability_type: sql_injection
+                      severity: high
+                      cvss_score: 7.5
+                      cvss_vector: AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+                      status: confirmed
+                      project_id: 1
+                      reporter_id: 2
+                      impact: 可导致数据库数据泄露
+                      steps_to_reproduce: |
+                        1. 访问 /api/login 接口
+                        2. 输入 payload: admin' OR '1'='1
+                        3. 观察到登录成功
+                      remediation: 使用参数化查询替代字符串拼接
+                      is_published: false
+                      is_featured: false
+                      created_at: '2026-03-01T10:00:00Z'
+                      updated_at: '2026-03-01T12:00:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+        '403':
+          description: 无权限访问
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: 无漏洞访问权限
+                  value:
+                    success: false
+                    error:
+                      code: '0402'
+                      message: 无漏洞访问权限
+    put:
+      tags:
+        - 漏洞
+      summary: 更新漏洞
+      description: 更新指定漏洞的信息
+      operationId: updateVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVulnerabilityRequest'
+            examples:
+              update_info:
+                summary: 更新漏洞信息
+                value:
+                  title: 更新后的漏洞标题
+                  description: 更新后的漏洞描述
+                  severity: critical
+                  cvss_score: 9.0
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞更新成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: 更新后的漏洞标题
+                      description: 更新后的漏洞描述
+                      severity: critical
+                      cvss_score: 9.0
+                      status: new
+                      project_id: 1
+                      reporter_id: 2
+                      updated_at: '2026-03-01T12:00:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+        '400':
+          description: 漏洞状态不允许
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_status:
+                  summary: 漏洞状态不允许此操作
+                  value:
+                    success: false
+                    error:
+                      code: '0403'
+                      message: 漏洞状态不允许此操作
+    delete:
+      tags:
+        - 漏洞
+      summary: 删除漏洞
+      description: 软删除指定漏洞
+      operationId: deleteVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              examples:
+                success:
+                  summary: 漏洞删除成功
+                  value:
+                    success: true
+                    message: 漏洞删除成功
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+
+  /vulnerabilities/{id}/resubmit:
+    put:
+      tags:
+        - 漏洞
+      summary: 重新提交漏洞
+      description: 被拒绝的漏洞修改后重新提交
+      operationId: resubmitVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResubmitVulnerabilityRequest'
+            examples:
+              resubmit:
+                summary: 重新提交漏洞
+                value:
+                  description: 已修改描述，补充了更多信息...
+                  steps_to_reproduce: 更新后的复现步骤...
+                  remediation: 更新后的修复建议...
+      responses:
+        '200':
+          description: 重新提交成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞重新提交成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      status: pending_review
+                      updated_at: '2026-03-01T12:00:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+        '400':
+          description: 漏洞状态不允许
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_status:
+                  summary: 漏洞状态不允许此操作
+                  value:
+                    success: false
+                    error:
+                      code: '0403'
+                      message: 漏洞状态不允许此操作
+
+  /vulnerabilities/{id}/history:
+    get:
+      tags:
+        - 漏洞
+      summary: 漏洞状态历史
+      description: 获取指定漏洞的状态变更历史
+      operationId: getVulnerabilityHistory
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusHistoryListResponse'
+              examples:
+                success:
+                  summary: 漏洞历史成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        vulnerability_id: 1
+                        old_status: null
+                        new_status: new
+                        changed_by: 2
+                        comment: 提交漏洞
+                        created_at: '2026-03-01T10:00:00Z'
+                      - id: 2
+                        vulnerability_id: 1
+                        old_status: new
+                        new_status: pending_review
+                        changed_by: 1
+                        comment: 分配审核
+                        created_at: '2026-03-01T11:00:00Z'
+                      - id: 3
+                        vulnerability_id: 1
+                        old_status: pending_review
+                        new_status: confirmed
+                        changed_by: 1
+                        comment: 漏洞确认有效
+                        created_at: '2026-03-01T12:00:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+
+  /vulnerabilities/{id}/comments:
+    get:
+      tags:
+        - 漏洞
+      summary: 漏洞评论列表
+      description: 获取指定漏洞的评论列表
+      operationId: listVulnerabilityComments
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentListResponse'
+              examples:
+                success:
+                  summary: 漏洞评论列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        vulnerability_id: 1
+                        user_id: 1
+                        user:
+                          id: 1
+                          username: admin
+                        content: 感谢报告，正在验证
+                        created_at: '2026-03-01T11:00:00Z'
+                      - id: 2
+                        vulnerability_id: 1
+                        user_id: 2
+                        user:
+                          id: 2
+                          username: researcher
+                        content: 如有问题随时联系
+                        created_at: '2026-03-01T11:30:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+    post:
+      tags:
+        - 漏洞
+      summary: 添加评论
+      description: 为指定漏洞添加评论
+      operationId: addVulnerabilityComment
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+            examples:
+              comment:
+                summary: 添加评论
+                value:
+                  content: 感谢报告，正在验证漏洞有效性
+      responses:
+        '201':
+          description: 添加成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+              examples:
+                success:
+                  summary: 评论添加成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      vulnerability_id: 1
+                      user_id: 1
+                      content: 感谢报告，正在验证漏洞有效性
+                      created_at: '2026-03-01T11:00:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+
+  /vulnerabilities/{id}/featured:
+    put:
+      tags:
+        - 漏洞
+      summary: 标记/取消精品漏洞
+      description: 将漏洞标记为精品或取消标记
+      operationId: toggleFeaturedVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      responses:
+        '200':
+          description: 操作成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                mark_featured:
+                  summary: 标记为精品
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: SQL 注入漏洞
+                      is_featured: true
+                      updated_at: '2026-03-01T12:00:00Z'
+                unmark_featured:
+                  summary: 取消精品
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: SQL 注入漏洞
+                      is_featured: false
+                      updated_at: '2026-03-01T12:00:00Z'
+        '404':
+          description: 漏洞不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 漏洞不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 漏洞不存在
+
+  /vulnerabilities/drafts:
+    get:
+      tags:
+        - 漏洞
+      summary: 草稿列表
+      description: 获取当前用户的漏洞草稿列表
+      operationId: listDrafts
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftListResponse'
+              examples:
+                success:
+                  summary: 草稿列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 1
+                        title: 未完成的漏洞报告
+                        project_id: 1
+                        updated_at: '2026-03-01T10:00:00Z'
+                      - id: 2
+                        title: 正在编辑的 XSS 漏洞
+                        project_id: 2
+                        updated_at: '2026-03-01T11:00:00Z'
+    post:
+      tags:
+        - 漏洞
+      summary: 创建/更新草稿
+      description: 创建新草稿或更新现有草稿（自动保存）
+      operationId: saveDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDraftRequest'
+            examples:
+              create_draft:
+                summary: 创建草稿
+                value:
+                  title: 未完成的漏洞报告
+                  description: 正在编辑...
+                  project_id: 1
+              update_draft:
+                summary: 更新草稿
+                value:
+                  id: 1
+                  title: 更新后的标题
+                  description: 更新后的描述
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftResponse'
+              examples:
+                success:
+                  summary: 草稿保存成功
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: 未完成的漏洞报告
+                      project_id: 1
+                      updated_at: '2026-03-01T10:00:00Z'
+        '400':
+          description: 草稿数量超限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                draft_limit:
+                  summary: 草稿数量已达上限
+                  value:
+                    success: false
+                    error:
+                      code: '0404'
+                      message: 草稿数量已达上限
+
+  /vulnerabilities/drafts/{id}:
+    get:
+      tags:
+        - 漏洞
+      summary: 草稿详情
+      description: 获取指定草稿的详细信息
+      operationId: getDraft
+      parameters:
+        - $ref: '#/components/parameters/DraftIdParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftResponse'
+              examples:
+                success:
+                  summary: 草稿详情成功响应
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      title: 未完成的漏洞报告
+                      description: 正在编辑...
+                      project_id: 1
+                      severity: high
+                      vulnerability_type: sql_injection
+                      updated_at: '2026-03-01T10:00:00Z'
+        '404':
+          description: 草稿不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 草稿不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 草稿不存在
+    delete:
+      tags:
+        - 漏洞
+      summary: 删除草稿
+      description: 删除指定草稿
+      operationId: deleteDraft
+      parameters:
+        - $ref: '#/components/parameters/DraftIdParam'
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              examples:
+                success:
+                  summary: 草稿删除成功
+                  value:
+                    success: true
+                    message: 草稿删除成功
+        '404':
+          description: 草稿不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_found:
+                  summary: 草稿不存在
+                  value:
+                    success: false
+                    error:
+                      code: '0401'
+                      message: 草稿不存在
+
+  /reviews:
+    get:
+      tags:
+        - 审核
+      summary: 待审核漏洞列表
+      description: 获取待审核的漏洞列表
+      operationId: listPendingReviews
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/OrderParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVulnerabilityResponse'
+              examples:
+                success:
+                  summary: 待审核漏洞列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 2
+                        title: XSS 漏洞 in /search
+                        severity: medium
+                        status: pending_review
+                        project_id: 1
+                        project_name: Example Corp
+                        reporter_id: 3
+                        created_at: '2026-03-01T11:00:00Z'
+                    pagination:
+                      page: 1
+                      page_size: 20
+                      total: 15
+                      total_pages: 1
+
+  /reviews/{id}/approve:
+    post:
+      tags:
+        - 审核
+      summary: 通过漏洞
+      description: 审核通过指定的漏洞
+      operationId: approveVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+            examples:
+              approve:
+                summary: 通过漏洞
+                value:
+                  comment: 漏洞确认有效，感谢报告！
+      responses:
+        '200':
+          description: 审核通过
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞审核通过
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      status: confirmed
+                      updated_at: '2026-03-01T12:00:00Z'
+        '403':
+          description: 无审核权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: 无审核权限
+                  value:
+                    success: false
+                    error:
+                      code: '0501'
+                      message: 无审核权限
+        '400':
+          description: 漏洞不在待审核状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_status:
+                  summary: 漏洞不在待审核状态
+                  value:
+                    success: false
+                    error:
+                      code: '0502'
+                      message: 漏洞不在待审核状态
+
+  /reviews/{id}/reject:
+    post:
+      tags:
+        - 审核
+      summary: 拒绝漏洞
+      description: 审核拒绝指定的漏洞
+      operationId: rejectVulnerability
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+            examples:
+              reject:
+                summary: 拒绝漏洞
+                value:
+                  rejected_reason: 该问题不在本项目范围内
+              reject_duplicate:
+                summary: 拒绝 - 重复提交
+                value:
+                  rejected_reason: 与已有漏洞重复
+      responses:
+        '200':
+          description: 审核拒绝
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VulnerabilityResponse'
+              examples:
+                success:
+                  summary: 漏洞审核拒绝
+                  value:
+                    success: true
+                    data:
+                      id: 1
+                      status: rejected
+                      rejected_reason: 该问题不在本项目范围内
+                      updated_at: '2026-03-01T12:00:00Z'
+        '403':
+          description: 无审核权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: 无审核权限
+                  value:
+                    success: false
+                    error:
+                      code: '0501'
+                      message: 无审核权限
+        '400':
+          description: 漏洞不在待审核状态或审核意见为空
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_status:
+                  summary: 漏洞不在待审核状态
+                  value:
+                    success: false
+                    error:
+                      code: '0502'
+                      message: 漏洞不在待审核状态
+                empty_reason:
+                  summary: 审核意见不能为空
+                  value:
+                    success: false
+                    error:
+                      code: '0503'
+                      message: 审核意见不能为空
+
+  /reviews/{id}/assign:
+    post:
+      tags:
+        - 审核
+      summary: 分配审核员
+      description: 分配漏洞给指定审核员
+      operationId: assignReviewer
+      parameters:
+        - $ref: '#/components/parameters/VulnerabilityIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignReviewerRequest'
+            examples:
+              assign:
+                summary: 分配审核员
+                value:
+                  reviewer_id: 5
+      responses:
+        '200':
+          description: 分配成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              examples:
+                success:
+                  summary: 审核员分配成功
+                  value:
+                    success: true
+                    message: 审核员分配成功
+        '403':
+          description: 无审核权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: 无审核权限
+                  value:
+                    success: false
+                    error:
+                      code: '0501'
+                      message: 无审核权限
+
+  /home/stats:
+    get:
+      tags:
+        - 首页统计
+      summary: 首页聚合统计
+      description: 获取首页展示的聚合统计数据
+      operationId: getHomeStats
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeStatsResponse'
+              examples:
+                success:
+                  summary: 首页统计成功响应
+                  value:
+                    success: true
+                    data:
+                      total_vulnerabilities: 350
+                      total_projects: 25
+                      total_users: 150
+                      confirmed_vulnerabilities: 200
+                      featured_vulnerabilities: 30
+                      recent_activity:
+                        new_vulnerabilities_today: 5
+                        new_vulnerabilities_this_week: 25
+                        new_vulnerabilities_this_month: 80
+
+  /vulnerabilities/latest:
+    get:
+      tags:
+        - 首页统计
+      summary: 最新漏洞列表
+      description: 获取最新提交的漏洞列表
+      operationId: getLatestVulnerabilities
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVulnerabilityResponse'
+              examples:
+                success:
+                  summary: 最新漏洞列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 10
+                        title: XSS 漏洞 in /search
+                        severity: medium
+                        project_name: Example Corp
+                        reporter: researcher1
+                        created_at: '2026-03-01T12:00:00Z'
+                    pagination:
+                      page: 1
+                      page_size: 10
+                      total: 50
+                      total_pages: 5
+
+  /vulnerabilities/featured:
+    get:
+      tags:
+        - 首页统计
+      summary: 精品漏洞列表
+      description: 获取精品漏洞列表
+      operationId: getFeaturedVulnerabilities
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVulnerabilityResponse'
+              examples:
+                success:
+                  summary: 精品漏洞列表成功响应
+                  value:
+                    success: true
+                    data:
+                      - id: 5
+                        title: 远程代码执行漏洞
+                        severity: critical
+                        project_name: Example Corp
+                        reporter: security_expert
+                        created_at: '2026-02-28T10:00:00Z'
+                    pagination:
+                      page: 1
+                      page_size: 10
+                      total: 30
+                      total_pages: 3
+
+components:
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: 页码，从 1 开始
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+      example: 1
+
+    PageSizeParam:
+      name: page_size
+      in: query
+      description: 每页数量
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+      example: 20
+
+    SortParam:
+      name: sort
+      in: query
+      description: 排序字段
+      schema:
+        type: string
+        default: created_at
+      example: created_at
+
+    OrderParam:
+      name: order
+      in: query
+      description: 排序方向
+      schema:
+        type: string
+        default: desc
+        enum:
+          - asc
+          - desc
+      example: desc
+
+    ProjectIdParam:
+      name: id
+      in: path
+      description: 项目 ID
+      required: true
+      schema:
+        type: integer
+      example: 1
+
+    VulnerabilityIdParam:
+      name: id
+      in: path
+      description: 漏洞 ID
+      required: true
+      schema:
+        type: integer
+      example: 1
+
+    DraftIdParam:
+      name: id
+      in: path
+      description: 草稿 ID
+      required: true
+      schema:
+        type: integer
+      example: 1
+
+    ScopeIdParam:
+      name: scopeId
+      in: path
+      description: 资产范围 ID
+      required: true
+      schema:
+        type: integer
+      example: 1
+
+    UserIdParam:
+      name: userId
+      in: path
+      description: 用户 ID
+      required: true
+      schema:
+        type: integer
+      example: 1
+
+  schemas:
+    # ========== 通用响应 ==========
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: 操作成功
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: '0401'
+            message:
+              type: string
+              example: 漏洞不存在
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+
+    # ========== 分页 ==========
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 100
+        total_pages:
+          type: integer
+          example: 5
+
+    # ========== 项目相关 ==========
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Example Corp Bug Bounty
+        slug:
+          type: string
+          example: example-corp
+        description:
+          type: string
+          example: Example Corp 漏洞众测计划
+        project_type:
+          $ref: '#/components/schemas/ProjectType'
+        visibility:
+          type: string
+          enum:
+            - global
+            - private
+          example: global
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        disclosure_policy:
+          type: string
+          example: 全披露政策说明...
+        rules:
+          type: string
+          example: 禁止测试的行为...
+        created_by:
+          type: integer
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+
+    ProjectType:
+      type: string
+      enum:
+        - public
+        - private
+      example: public
+
+    ProjectStatus:
+      type: string
+      enum:
+        - draft
+        - active
+        - paused
+        - ended
+      example: active
+
+    CreateProjectRequest:
+      type: object
+      required:
+        - name
+        - slug
+        - description
+      properties:
+        name:
+          type: string
+          example: Example Corp Bug Bounty
+        slug:
+          type: string
+          example: example-corp
+        description:
+          type: string
+          example: Example Corp 漏洞众测计划
+        project_type:
+          $ref: '#/components/schemas/ProjectType'
+        visibility:
+          type: string
+          enum:
+            - global
+            - private
+          example: global
+        disclosure_policy:
+          type: string
+          example: 全披露政策说明...
+        rules:
+          type: string
+          example: 禁止测试的行为...
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Updated Project Name
+        slug:
+          type: string
+          example: updated-slug
+        description:
+          type: string
+          example: 更新后的项目描述
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        disclosure_policy:
+          type: string
+        rules:
+          type: string
+
+    ProjectResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Project'
+
+    PaginatedProjectResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    ProjectStatsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            total_projects:
+              type: integer
+              example: 25
+            active_projects:
+              type: integer
+              example: 18
+            public_projects:
+              type: integer
+              example: 15
+            private_projects:
+              type: integer
+              example: 10
+            total_vulnerabilities:
+              type: integer
+              example: 350
+            total_members:
+              type: integer
+              example: 120
+
+    # ========== 资产范围相关 ==========
+    Scope:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        project_id:
+          type: integer
+          example: 1
+        scope_type:
+          type: string
+          enum:
+            - domain
+            - ip_range
+            - url
+            - mobile
+            - other
+          example: domain
+        scope_value:
+          type: string
+          example: '*.example.com'
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+
+    CreateScopeRequest:
+      type: object
+      required:
+        - scope_type
+        - scope_value
+      properties:
+        scope_type:
+          type: string
+          enum:
+            - domain
+            - ip_range
+            - url
+            - mobile
+            - other
+          example: domain
+        scope_value:
+          type: string
+          example: '*.example.com'
+
+    ScopeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Scope'
+
+    ScopeListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+
+    # ========== 项目成员相关 ==========
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        project_id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        role:
+          type: string
+          enum:
+            - admin
+            - member
+          example: admin
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+
+    UserBrief:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: admin
+        email:
+          type: string
+          example: admin@example.com
+
+    AddMemberRequest:
+      type: object
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: integer
+          example: 2
+        role:
+          type: string
+          enum:
+            - admin
+            - member
+          example: member
+
+    MemberResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Member'
+
+    MemberListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+
+    # ========== 漏洞相关 ==========
+    Vulnerability:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: SQL 注入漏洞 in /api/login
+        description:
+          type: string
+          example: 在登录接口发现 SQL 注入漏洞...
+        vulnerability_type:
+          type: string
+          example: sql_injection
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        cvss_score:
+          type: number
+          format: float
+          example: 7.5
+        cvss_vector:
+          type: string
+          example: AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+        status:
+          $ref: '#/components/schemas/VulnerabilityStatus'
+        project_id:
+          type: integer
+          example: 1
+        project_name:
+          type: string
+          example: Example Corp
+        reporter_id:
+          type: integer
+          example: 2
+        impact:
+          type: string
+          example: 可导致数据库数据泄露
+        steps_to_reproduce:
+          type: string
+          example: |
+            1. 访问 /api/login 接口
+            2. 输入 payload: admin' OR '1'='1
+            3. 观察到登录成功
+        remediation:
+          type: string
+          example: 使用参数化查询替代字符串拼接
+        is_published:
+          type: boolean
+          example: false
+        is_featured:
+          type: boolean
+          example: false
+        rejected_reason:
+          type: string
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T12:00:00Z'
+
+    VulnerabilitySeverity:
+      type: string
+      enum:
+        - critical
+        - high
+        - medium
+        - low
+        - info
+      example: high
+
+    VulnerabilityStatus:
+      type: string
+      enum:
+        - new
+        - pending_review
+        - reviewing
+        - confirmed
+        - rejected
+        - resubmitted
+      example: new
+
+    CreateVulnerabilityRequest:
+      type: object
+      required:
+        - title
+        - description
+        - vulnerability_type
+        - severity
+        - project_id
+      properties:
+        title:
+          type: string
+          example: SQL 注入漏洞 in /api/login
+        description:
+          type: string
+          example: 在登录接口发现 SQL 注入漏洞...
+        vulnerability_type:
+          type: string
+          example: sql_injection
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        cvss_score:
+          type: number
+          format: float
+          example: 7.5
+        cvss_vector:
+          type: string
+          example: AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+        project_id:
+          type: integer
+          example: 1
+        impact:
+          type: string
+          example: 可导致数据库数据泄露
+        steps_to_reproduce:
+          type: string
+          example: 1. 访问 /api/login 接口...
+        remediation:
+          type: string
+          example: 使用参数化查询...
+
+    UpdateVulnerabilityRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: 更新后的漏洞标题
+        description:
+          type: string
+          example: 更新后的漏洞描述
+        vulnerability_type:
+          type: string
+          example: sql_injection
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        cvss_score:
+          type: number
+          format: float
+          example: 9.0
+        cvss_vector:
+          type: string
+        impact:
+          type: string
+        steps_to_reproduce:
+          type: string
+        remediation:
+          type: string
+
+    ResubmitVulnerabilityRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          example: 已修改描述，补充了更多信息...
+        steps_to_reproduce:
+          type: string
+          example: 更新后的复现步骤...
+        remediation:
+          type: string
+          example: 更新后的修复建议...
+
+    VulnerabilityResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Vulnerability'
+
+    PaginatedVulnerabilityResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vulnerability'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    VulnerabilityStatsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            total:
+              type: integer
+              example: 350
+            by_severity:
+              type: object
+              properties:
+                critical:
+                  type: integer
+                  example: 10
+                high:
+                  type: integer
+                  example: 50
+                medium:
+                  type: integer
+                  example: 150
+                low:
+                  type: integer
+                  example: 100
+                info:
+                  type: integer
+                  example: 40
+            by_status:
+              type: object
+              properties:
+                new:
+                  type: integer
+                  example: 30
+                pending_review:
+                  type: integer
+                  example: 50
+                reviewing:
+                  type: integer
+                  example: 20
+                confirmed:
+                  type: integer
+                  example: 200
+                rejected:
+                  type: integer
+                  example: 50
+            by_type:
+              type: object
+              properties:
+                sql_injection:
+                  type: integer
+                  example: 80
+                xss:
+                  type: integer
+                  example: 100
+                csrf:
+                  type: integer
+                  example: 30
+                other:
+                  type: integer
+                  example: 140
+
+    # ========== 草稿相关 ==========
+    Draft:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: 未完成的漏洞报告
+        description:
+          type: string
+          example: 正在编辑...
+        project_id:
+          type: integer
+          example: 1
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        vulnerability_type:
+          type: string
+          example: sql_injection
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+
+    CreateDraftRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: 未完成的漏洞报告
+        description:
+          type: string
+          example: 正在编辑...
+        project_id:
+          type: integer
+          example: 1
+        severity:
+          $ref: '#/components/schemas/VulnerabilitySeverity'
+        vulnerability_type:
+          type: string
+          example: sql_injection
+
+    DraftResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Draft'
+
+    DraftListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Draft'
+
+    # ========== 评论相关 ==========
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        vulnerability_id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        content:
+          type: string
+          example: 感谢报告，正在验证
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T11:00:00Z'
+
+    CreateCommentRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          example: 感谢报告，正在验证漏洞有效性
+
+    CommentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Comment'
+
+    CommentListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+
+    # ========== 状态历史相关 ==========
+    StatusHistory:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        vulnerability_id:
+          type: integer
+          example: 1
+        old_status:
+          type: string
+          nullable: true
+          example: null
+        new_status:
+          type: string
+          example: new
+        changed_by:
+          type: integer
+          example: 2
+        comment:
+          type: string
+          example: 提交漏洞
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
+
+    StatusHistoryListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusHistory'
+
+    # ========== 审核相关 ==========
+    ApproveRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          example: 漏洞确认有效，感谢报告！
+
+    RejectRequest:
+      type: object
+      required:
+        - rejected_reason
+      properties:
+        rejected_reason:
+          type: string
+          example: 该问题不在本项目范围内
+
+    AssignReviewerRequest:
+      type: object
+      required:
+        - reviewer_id
+      properties:
+        reviewer_id:
+          type: integer
+          example: 5
+
+    # ========== 首页统计相关 ==========
+    HomeStatsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            total_vulnerabilities:
+              type: integer
+              example: 350
+            total_projects:
+              type: integer
+              example: 25
+            total_users:
+              type: integer
+              example: 150
+            confirmed_vulnerabilities:
+              type: integer
+              example: 200
+            featured_vulnerabilities:
+              type: integer
+              example: 30
+            recent_activity:
+              type: object
+              properties:
+                new_vulnerabilities_today:
+                  type: integer
+                  example: 5
+                new_vulnerabilities_this_week:
+                  type: integer
+                  example: 25
+                new_vulnerabilities_this_month:
+                  type: integer
+                  example: 80
+
+    # ========== 用户相关（预留） ==========
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: admin
+        email:
+          type: string
+          example: admin@example.com
+        role:
+          type: string
+          enum:
+            - super_admin
+            - admin
+            - user
+          example: user
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-03-01T10:00:00Z'
