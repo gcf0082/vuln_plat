@@ -1,0 +1,207 @@
+<template>
+  <div class="vulnerabilities-container">
+    <div class="page-header">
+      <h1>漏洞广场</h1>
+      <el-button type="primary" @click="$router.push('/vulnerabilities/create')">
+        <el-icon><Plus /></el-icon>
+        提交漏洞
+      </el-button>
+    </div>
+
+    <el-card>
+      <div class="filter-bar">
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索漏洞标题"
+          clearable
+          style="width: 300px"
+          @clear="handleSearch"
+        >
+          <template #append>
+            <el-button @click="handleSearch"><el-icon><Search /></el-icon></el-button>
+          </template>
+        </el-input>
+        <el-select v-model="filterStatus" placeholder="漏洞状态" clearable style="width: 150px" @change="handleSearch">
+          <el-option label="草稿" value="draft" />
+          <el-option label="已提交" value="submitted" />
+          <el-option label="审核中" value="triage" />
+          <el-option label="已解决" value="resolved" />
+          <el-option label="已关闭" value="closed" />
+        </el-select>
+        <el-select v-model="filterSeverity" placeholder="严重程度" clearable style="width: 150px" @change="handleSearch">
+          <el-option label="信息" value="info" />
+          <el-option label="低危" value="low" />
+          <el-option label="中危" value="medium" />
+          <el-option label="高危" value="high" />
+          <el-option label="严重" value="critical" />
+        </el-select>
+      </div>
+
+      <el-table :data="vulnerabilityStore.vulnerabilities" v-loading="vulnerabilityStore.loading" style="width: 100%">
+        <el-table-column prop="title" label="漏洞标题" min-width="250">
+          <template #default="{ row }">
+            <router-link :to="`/vulnerabilities/${row.id}`" class="vuln-link">{{ row.title }}</router-link>
+          </template>
+        </el-table-column>
+        <el-table-column prop="project_name" label="所属项目" width="150" />
+        <el-table-column prop="severity" label="严重程度" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getSeverityType(row.severity)" size="small">
+              {{ getSeverityText(row.severity) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getStatusType(row.status)" size="small">
+              {{ getStatusText(row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="cvss_score" label="CVSS" width="80" />
+        <el-table-column prop="submitted_at" label="提交时间" width="180" />
+      </el-table>
+
+      <div class="pagination">
+        <el-pagination
+          v-model:current-page="pagination.page"
+          v-model:page-size="pagination.page_size"
+          :total="pagination.total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="fetchVulnerabilities"
+          @current-change="fetchVulnerabilities"
+        />
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useVulnerabilityStore } from '@/stores/vulnerability'
+import { Plus, Search } from '@element-plus/icons-vue'
+
+const vulnerabilityStore = useVulnerabilityStore()
+
+const searchKeyword = ref('')
+const filterStatus = ref('')
+const filterSeverity = ref('')
+
+const pagination = reactive({
+  page: 1,
+  page_size: 20,
+  total: 0
+})
+
+const fetchVulnerabilities = async () => {
+  try {
+    const params: any = {
+      page: pagination.page,
+      page_size: pagination.page_size
+    }
+    if (filterStatus.value) params.status = filterStatus.value
+    if (filterSeverity.value) params.severity = filterSeverity.value
+    if (searchKeyword.value) params.search = searchKeyword.value
+
+    const data = await vulnerabilityStore.fetchVulnerabilities(params)
+    pagination.total = data?.pagination?.total || 0
+  } catch (error) {
+    ElMessage.error('加载漏洞列表失败')
+  }
+}
+
+const handleSearch = () => {
+  pagination.page = 1
+  fetchVulnerabilities()
+}
+
+const getSeverityType = (severity: string) => {
+  const typeMap: Record<string, any> = {
+    info: 'info',
+    low: '',
+    medium: 'warning',
+    high: 'danger',
+    critical: 'danger'
+  }
+  return typeMap[severity] || ''
+}
+
+const getSeverityText = (severity: string) => {
+  const textMap: Record<string, string> = {
+    info: '信息',
+    low: '低危',
+    medium: '中危',
+    high: '高危',
+    critical: '严重'
+  }
+  return textMap[severity] || severity
+}
+
+const getStatusType = (status: string) => {
+  const typeMap: Record<string, any> = {
+    draft: 'info',
+    submitted: '',
+    triage: 'warning',
+    resolved: 'success',
+    closed: 'info'
+  }
+  return typeMap[status] || ''
+}
+
+const getStatusText = (status: string) => {
+  const textMap: Record<string, string> = {
+    draft: '草稿',
+    submitted: '已提交',
+    triage: '审核中',
+    resolved: '已解决',
+    closed: '已关闭'
+  }
+  return textMap[status] || status
+}
+
+onMounted(() => {
+  fetchVulnerabilities()
+})
+</script>
+
+<style scoped>
+.vulnerabilities-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.page-header h1 {
+  font-size: 24px;
+  color: #303133;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.vuln-link {
+  color: #409eff;
+  text-decoration: none;
+}
+
+.vuln-link:hover {
+  text-decoration: underline;
+}
+
+.pagination {
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+</style>
