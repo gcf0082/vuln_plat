@@ -259,7 +259,7 @@ fi
 # 17. 统计数据验证
 echo "测试：验证统计数据"
 RESPONSE=$(curl -s "$BASE_URL/api/v1/home/stats")
-if echo "$RESPONSE" | grep -q '"totalVulnerabilities"'; then
+if echo "$RESPONSE" | grep -q '"total_vulnerabilities"'; then
     print_pass "统计数据查询成功"
 else
     print_fail "统计数据查询失败"

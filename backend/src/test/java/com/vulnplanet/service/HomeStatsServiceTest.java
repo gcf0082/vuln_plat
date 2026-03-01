@@ -1,5 +1,6 @@
 package com.vulnplanet.service;
 
+import com.vulnplanet.entity.RoleType;
 import com.vulnplanet.entity.SeverityLevel;
 import com.vulnplanet.entity.VulnerabilityStatus;
 import com.vulnplanet.dto.home.HomeStatsResponse;
@@ -42,13 +43,13 @@ class HomeStatsServiceTest {
         // Mock data setup
         when(vulnerabilityRepository.countByDeletedAtIsNull()).thenReturn(50L);
         when(projectRepository.count()).thenReturn(10L);
-        when(projectRepository.countByStatus("active")).thenReturn(8L);
-        when(userRepository.countByRole("SUBMITTER")).thenReturn(25L);
+        when(projectRepository.countByActiveTrue()).thenReturn(8L);
+        when(userRepository.countByRole(RoleType.USER)).thenReturn(25L);
         when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.CRITICAL)).thenReturn(5L);
         when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.HIGH)).thenReturn(10L);
         when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.MEDIUM)).thenReturn(20L);
         when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.LOW)).thenReturn(15L);
-        when(vulnerabilityRepository.findByDeletedAtIsNull(any(PageRequest.class)))
+        when(vulnerabilityRepository.findByStatusAndDeletedAtIsNull(eq(VulnerabilityStatus.APPROVED), any(PageRequest.class)))
             .thenReturn(new PageImpl<>(Collections.emptyList()));
     }
     
@@ -70,7 +71,7 @@ class HomeStatsServiceTest {
         
         verify(vulnerabilityRepository).countByDeletedAtIsNull();
         verify(projectRepository).count();
-        verify(projectRepository).countByStatus("active");
-        verify(userRepository).countByRole("SUBMITTER");
+        verify(projectRepository).countByActiveTrue();
+        verify(userRepository).countByRole(RoleType.USER);
     }
 }

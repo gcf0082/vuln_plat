@@ -63,10 +63,10 @@
               <el-button type="primary" link @click="$router.push('/vulnerabilities')">查看全部</el-button>
             </div>
           </template>
-          <el-table :data="stats.recent_vulnerabilities || []" style="width: 100%" :height="400">
+          <el-table :data="stats.recent_vulnerabilities || []" style="width: 100%" :height="400" @row-click="handleRowClick">
             <el-table-column prop="title" label="漏洞标题" min-width="180" show-overflow-tooltip />
-            <el-table-column prop="vulnerabilityType" label="漏洞类型" width="120" />
-            <el-table-column prop="projectName" label="所属项目" width="140" />
+            <el-table-column prop="vulnerability_type" label="漏洞类型" width="120" />
+            <el-table-column prop="project_name" label="所属项目" width="140" />
             <el-table-column prop="severity" label="严重程度" width="100">
               <template #default="{ row }">
                 <el-tag :type="getSeverityType(row.severity)" size="small">
@@ -74,7 +74,11 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="submitted_at" label="提交时间" width="160" />
+            <el-table-column prop="submitted_at" label="提交时间" width="160">
+              <template #default="{ row }">
+                {{ formatDateTime(row.submitted_at) }}
+              </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </el-col>
@@ -130,6 +134,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { homeApi } from '@/api/home'
 import { ElMessage } from 'element-plus'
 import { Folder, CircleCheck, WarningFilled, User, Plus, Document, DocumentChecked } from '@element-plus/icons-vue'
@@ -145,6 +150,8 @@ const stats = ref<any>({
   severity_medium: 0,
   severity_low: 0
 })
+
+const router = useRouter()
 
 const fetchStats = async () => {
   try {
@@ -175,6 +182,28 @@ const getSeverityText = (severity: string) => {
     CRITICAL: '严重'
   }
   return textMap[severity] || severity
+}
+
+const formatDateTime = (dateTime: string) => {
+  if (!dateTime) return ''
+  try {
+    const date = new Date(dateTime)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  } catch {
+    return dateTime
+  }
+}
+
+const handleRowClick = (row: any) => {
+  if (row.id) {
+    router.push(`/vulnerability/${row.id}`)
+  }
 }
 
 onMounted(() => {

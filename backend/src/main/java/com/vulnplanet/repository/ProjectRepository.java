@@ -12,5 +12,5 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     
     boolean existsByName(String name);
     
-    long countByStatus(String status);
+    long countByActiveTrue();
 }

@@ -1,6 +1,7 @@
 package com.vulnplanet.service;
 
 import com.vulnplanet.dto.home.HomeStatsResponse;
+import com.vulnplanet.entity.RoleType;
 import com.vulnplanet.entity.SeverityLevel;
 import com.vulnplanet.entity.Vulnerability;
 import com.vulnplanet.entity.VulnerabilityStatus;
@@ -38,15 +39,16 @@ public class HomeStatsService {
         
         stats.setTotalVulnerabilities(vulnerabilityRepository.countByDeletedAtIsNull());
         stats.setTotalProjects(projectRepository.count());
-        stats.setActiveProjects(projectRepository.countByStatus("active"));
-        stats.setTotalSubmitters((int) userRepository.countByRole("SUBMITTER"));
+        stats.setActiveProjects(projectRepository.countByActiveTrue());
+        stats.setTotalSubmitters((int) userRepository.countByRole(RoleType.USER));
         
         stats.setSeverityCritical(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.CRITICAL));
         stats.setSeverityHigh(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.HIGH));
         stats.setSeverityMedium(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.MEDIUM));
         stats.setSeverityLow(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.LOW));
         
-        Page<Vulnerability> recentPage = vulnerabilityRepository.findByDeletedAtIsNull(
+        Page<Vulnerability> recentPage = vulnerabilityRepository.findByStatusAndDeletedAtIsNull(
+            VulnerabilityStatus.APPROVED,
             PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "submittedAt"))
         );
         
