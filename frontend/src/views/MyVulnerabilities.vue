@@ -64,13 +64,13 @@
 
       <div class="pagination">
         <el-pagination
-          v-model:current-page="pagination.page"
-          v-model:page-size="pagination.page_size"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
           :total="pagination.total"
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
-          @size-change="fetchVulnerabilities"
-          @current-change="fetchVulnerabilities"
+          @size-change="handleSizeChange"
+          @current-change="handlePageChange"
         />
       </div>
     </el-card>
@@ -78,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { vulnerabilityApi } from '@/api/vulnerability'
 import { Plus, Search } from '@element-plus/icons-vue'
@@ -90,9 +90,19 @@ const searchKeyword = ref('')
 const filterStatus = ref('')
 
 const pagination = reactive({
-  page: 1,
-  page_size: 20,
+  page: 0,
+  size: 20,
   total: 0
+})
+
+const currentPage = computed({
+  get: () => pagination.page + 1,
+  set: (val: number) => { pagination.page = val - 1 }
+})
+
+const pageSize = computed({
+  get: () => pagination.size,
+  set: (val: number) => { pagination.size = val }
 })
 
 const fetchVulnerabilities = async () => {
@@ -100,14 +110,17 @@ const fetchVulnerabilities = async () => {
   try {
     const params: any = {
       page: pagination.page,
-      page_size: pagination.page_size
+      size: pagination.size
     }
     if (filterStatus.value) params.status = filterStatus.value
     if (searchKeyword.value) params.search = searchKeyword.value
 
     const response = await vulnerabilityApi.getMyList(params)
-    vulnerabilities.value = response.data?.data?.items || []
-    pagination.total = response.data?.data?.pagination?.total || 0
+    const data = response.data?.data
+    if (data) {
+      vulnerabilities.value = data.content || []
+      pagination.total = data.total || 0
+    }
   } catch (error: any) {
     ElMessage.error(error.response?.data?.error?.message || '加载漏洞列表失败')
   } finally {
@@ -116,7 +129,17 @@ const fetchVulnerabilities = async () => {
 }
 
 const handleSearch = () => {
-  pagination.page = 1
+  pagination.page = 0
+  fetchVulnerabilities()
+}
+
+const handleSizeChange = () => {
+  pagination.page = 0
+  fetchVulnerabilities()
+}
+
+const handlePageChange = (page: number) => {
+  pagination.page = page - 1
   fetchVulnerabilities()
 }
 

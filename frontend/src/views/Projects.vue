@@ -72,13 +72,13 @@
 
       <div class="pagination">
         <el-pagination
-          v-model:current-page="pagination.page"
-          v-model:page-size="pagination.page_size"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
           :total="pagination.total"
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
-          @size-change="fetchProjects"
-          @current-change="fetchProjects"
+          @size-change="handleSizeChange"
+          @current-change="handlePageChange"
         />
       </div>
     </el-card>
@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onActivated, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useProjectStore } from '@/stores/project'
 import { Plus, Search } from '@element-plus/icons-vue'
@@ -98,30 +98,54 @@ const filterStatus = ref('')
 const filterType = ref('')
 
 const pagination = reactive({
-  page: 1,
-  page_size: 20,
+  page: 0,
+  size: 20,
   total: 0
+})
+
+const currentPage = computed({
+  get: () => pagination.page + 1,
+  set: (val: number) => { pagination.page = val - 1 }
+})
+
+const pageSize = computed({
+  get: () => pagination.size,
+  set: (val: number) => { pagination.size = val }
 })
 
 const fetchProjects = async () => {
   try {
     const params: any = {
       page: pagination.page,
-      page_size: pagination.page_size
+      size: pagination.size
     }
     if (filterStatus.value) params.status = filterStatus.value
     if (filterType.value) params.project_type = filterType.value
     if (searchKeyword.value) params.search = searchKeyword.value
 
     const data = await projectStore.fetchProjects(params)
-    pagination.total = data?.pagination?.total || 0
+    if (data) {
+      pagination.total = data.total || 0
+      pagination.page = data.page || 0
+      pagination.size = data.size || 20
+    }
   } catch (error) {
     ElMessage.error('加载项目列表失败')
   }
 }
 
+const handleSizeChange = () => {
+  pagination.page = 0
+  fetchProjects()
+}
+
+const handlePageChange = (page: number) => {
+  pagination.page = page - 1
+  fetchProjects()
+}
+
 const handleSearch = () => {
-  pagination.page = 1
+  pagination.page = 0
   fetchProjects()
 }
 
@@ -159,6 +183,10 @@ const getStatusText = (status: string) => {
 }
 
 onMounted(() => {
+  fetchProjects()
+})
+
+onActivated(() => {
   fetchProjects()
 })
 </script>

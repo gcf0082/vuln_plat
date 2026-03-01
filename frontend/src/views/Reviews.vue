@@ -33,13 +33,13 @@
 
       <div class="pagination">
         <el-pagination
-          v-model:current-page="pagination.page"
-          v-model:page-size="pagination.page_size"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
           :total="pagination.total"
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
-          @size-change="fetchReviews"
-          @current-change="fetchReviews"
+          @size-change="handleSizeChange"
+          @current-change="handlePageChange"
         />
       </div>
     </el-card>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { reviewApi } from '@/api/review'
 import type { ReviewRequest } from '@/types/review'
@@ -56,9 +56,19 @@ const reviewRequests = ref<ReviewRequest[]>([])
 const loading = ref(false)
 
 const pagination = reactive({
-  page: 1,
-  page_size: 20,
+  page: 0,
+  size: 20,
   total: 0
+})
+
+const currentPage = computed({
+  get: () => pagination.page + 1,
+  set: (val: number) => { pagination.page = val - 1 }
+})
+
+const pageSize = computed({
+  get: () => pagination.size,
+  set: (val: number) => { pagination.size = val }
 })
 
 const fetchReviews = async () => {
@@ -66,15 +76,28 @@ const fetchReviews = async () => {
   try {
     const response = await reviewApi.getPendingList({
       page: pagination.page,
-      page_size: pagination.page_size
+      size: pagination.size
     })
-    reviewRequests.value = response.data?.data?.items || []
-    pagination.total = response.data?.data?.pagination?.total || 0
+    const data = response.data?.data
+    if (data) {
+      reviewRequests.value = data.content || []
+      pagination.total = data.total || 0
+    }
   } catch (error: any) {
     ElMessage.error(error.response?.data?.error?.message || '加载审核列表失败')
   } finally {
     loading.value = false
   }
+}
+
+const handleSizeChange = () => {
+  pagination.page = 0
+  fetchReviews()
+}
+
+const handlePageChange = (page: number) => {
+  pagination.page = page - 1
+  fetchReviews()
 }
 
 const handleApprove = async (row: ReviewRequest) => {

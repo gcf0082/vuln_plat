@@ -179,6 +179,8 @@ const handleSubmit = async () => {
         await projectStore.createProject(form)
         ElMessage.success('创建成功')
       }
+      // 强制刷新项目列表
+      await projectStore.fetchProjects({ page: 1, page_size: 20 })
       router.push('/projects')
     } catch (error: any) {
       ElMessage.error(error.response?.data?.error?.message || (isEdit.value ? '保存失败' : '创建失败'))

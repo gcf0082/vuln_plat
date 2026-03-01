@@ -13,7 +13,7 @@ export const useProjectStore = defineStore('project', () => {
     error.value = null
     try {
       const response = await projectApi.list(params)
-      projects.value = response.data?.data?.items || []
+      projects.value = response.data?.data?.content || []
       return response.data?.data
     } catch (e: any) {
       error.value = e.response?.data?.error?.message || '加载项目失败'

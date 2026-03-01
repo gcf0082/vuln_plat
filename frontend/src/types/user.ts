@@ -28,18 +28,18 @@ export interface ApiError {
 }
 
 export interface PaginatedResponse<T> {
-  items: T[]
-  pagination: {
-    page: number
-    page_size: number
-    total: number
-    total_pages: number
-  }
+  content: T[]
+  page: number
+  size: number
+  total: number
+  totalPages: number
+  first: boolean
+  last: boolean
 }
 
 export interface QueryParams {
   page?: number
-  page_size?: number
+  size?: number
   sort?: string
   order?: 'asc' | 'desc'
   [key: string]: any
