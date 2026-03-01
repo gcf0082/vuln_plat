@@ -22,11 +22,11 @@
           </template>
         </el-input>
         <el-select v-model="filterStatus" placeholder="漏洞状态" clearable style="width: 150px" @change="handleSearch">
-          <el-option label="草稿" value="draft" />
-          <el-option label="已提交" value="submitted" />
-          <el-option label="审核中" value="triage" />
-          <el-option label="已解决" value="resolved" />
-          <el-option label="已关闭" value="closed" />
+          <el-option label="草稿" value="DRAFT" />
+          <el-option label="已提交" value="SUBMITTED" />
+          <el-option label="审核中" value="TRIAGE" />
+          <el-option label="已解决" value="RESOLVED" />
+          <el-option label="已关闭" value="CLOSED" />
         </el-select>
       </div>
 
@@ -158,44 +158,44 @@ const handleDelete = async (row: Vulnerability) => {
 
 const getSeverityType = (severity: string) => {
   const typeMap: Record<string, any> = {
-    info: 'info',
-    low: '',
-    medium: 'warning',
-    high: 'danger',
-    critical: 'danger'
+    INFO: 'info',
+    LOW: '',
+    MEDIUM: 'warning',
+    HIGH: 'danger',
+    CRITICAL: 'danger'
   }
   return typeMap[severity] || ''
 }
 
 const getSeverityText = (severity: string) => {
   const textMap: Record<string, string> = {
-    info: '信息',
-    low: '低危',
-    medium: '中危',
-    high: '高危',
-    critical: '严重'
+    INFO: '信息',
+    LOW: '低危',
+    MEDIUM: '中危',
+    HIGH: '高危',
+    CRITICAL: '严重'
   }
   return textMap[severity] || severity
 }
 
 const getStatusType = (status: string) => {
   const typeMap: Record<string, any> = {
-    draft: 'info',
-    submitted: '',
-    triage: 'warning',
-    resolved: 'success',
-    closed: 'info'
+    DRAFT: 'info',
+    SUBMITTED: '',
+    TRIAGE: 'warning',
+    RESOLVED: 'success',
+    CLOSED: 'info'
   }
   return typeMap[status] || ''
 }
 
 const getStatusText = (status: string) => {
   const textMap: Record<string, string> = {
-    draft: '草稿',
-    submitted: '已提交',
-    triage: '审核中',
-    resolved: '已解决',
-    closed: '已关闭'
+    DRAFT: '草稿',
+    SUBMITTED: '已提交',
+    TRIAGE: '审核中',
+    RESOLVED: '已解决',
+    CLOSED: '已关闭'
   }
   return textMap[status] || status
 }

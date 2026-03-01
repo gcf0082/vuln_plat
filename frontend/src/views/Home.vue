@@ -156,22 +156,22 @@ const fetchStats = async () => {
 
 const getSeverityType = (severity: string) => {
   const typeMap: Record<string, any> = {
-    info: 'info',
-    low: '',
-    medium: 'warning',
-    high: 'danger',
-    critical: 'danger'
+    INFO: 'info',
+    LOW: '',
+    MEDIUM: 'warning',
+    HIGH: 'danger',
+    CRITICAL: 'danger'
   }
   return typeMap[severity] || ''
 }
 
 const getSeverityText = (severity: string) => {
   const textMap: Record<string, string> = {
-    info: '信息',
-    low: '低危',
-    medium: '中危',
-    high: '高危',
-    critical: '严重'
+    INFO: '信息',
+    LOW: '低危',
+    MEDIUM: '中危',
+    HIGH: '高危',
+    CRITICAL: '严重'
   }
   return textMap[severity] || severity
 }
