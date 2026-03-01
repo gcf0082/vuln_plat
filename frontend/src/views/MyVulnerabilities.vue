@@ -36,7 +36,7 @@
             <router-link :to="`/vulnerabilities/${row.id}`" class="vuln-link">{{ row.title }}</router-link>
           </template>
         </el-table-column>
-        <el-table-column prop="project_name" label="所属项目" width="150" />
+        <el-table-column prop="projectName" label="所属项目" width="150" />
         <el-table-column prop="severity" label="严重程度" width="100">
           <template #default="{ row }">
             <el-tag :type="getSeverityType(row.severity)" size="small">
@@ -51,8 +51,8 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="cvss_score" label="CVSS" width="80" />
-        <el-table-column prop="submitted_at" label="提交时间" width="180" />
+        <el-table-column prop="cvssScore" label="CVSS" width="80" />
+        <el-table-column prop="submittedAt" label="提交时间" width="180" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="$router.push(`/vulnerabilities/${row.id}`)">查看</el-button>

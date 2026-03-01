@@ -1,7 +1,7 @@
 export interface ReviewRequest {
   id: number
   vulnerabilityId: number
-  vulnerabilityTitle: string
+  title: string
   projectId: number
   projectName: string
   submitterId: number

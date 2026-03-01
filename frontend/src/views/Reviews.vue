@@ -6,10 +6,10 @@
 
     <el-card>
       <el-table :data="reviewRequests" v-loading="loading" style="width: 100%">
-        <el-table-column prop="vulnerabilityTitle" label="漏洞标题" min-width="200">
+        <el-table-column prop="title" label="漏洞标题" min-width="200">
           <template #default="{ row }">
             <router-link :to="`/vulnerabilities/${row.vulnerabilityId}`" class="vuln-link">
-              {{ row.vulnerabilityTitle }}
+              {{ row.title }}
             </router-link>
           </template>
         </el-table-column>
