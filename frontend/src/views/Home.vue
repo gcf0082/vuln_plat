@@ -93,7 +93,7 @@
             <el-button @click="$router.push('/my-vulnerabilities')" :icon="Document" style="width: 100%; margin-bottom: 12px">
               我的漏洞
             </el-button>
-            <el-button @click="$router.push('/reviews')" :icon="DocumentChecked" style="width: 100%" v-if="userStore.isAdmin">
+            <el-button @click="$router.push('/reviews')" :icon="DocumentChecked" style="width: 100%">
               漏洞审核
             </el-button>
           </div>
@@ -129,12 +129,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useUserStore } from '@/stores/user'
 import { homeApi } from '@/api/home'
 import { ElMessage } from 'element-plus'
 import { Folder, CircleCheck, WarningFilled, User, Plus, Document, DocumentChecked } from '@element-plus/icons-vue'
 
-const userStore = useUserStore()
 const stats = ref<any>({
   total_projects: 0,
   active_projects: 0,

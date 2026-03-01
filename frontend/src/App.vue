@@ -1,17 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 import Layout from '@/components/Layout.vue'
-
-const route = useRoute()
-const showLayout = computed(() => {
-  return !['/login', '/register'].includes(route.path)
-})
 </script>
 
 <template>
-  <Layout v-if="showLayout" />
-  <router-view v-else />
+  <Layout />
 </template>
 
 <style>

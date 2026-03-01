@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-header">
       <h1>项目管理</h1>
-      <el-button type="primary" @click="$router.push('/projects/create')" v-if="userStore.isAdmin">
+      <el-button type="primary" @click="$router.push('/projects/create')">
         <el-icon><Plus /></el-icon>
         创建项目
       </el-button>
@@ -64,8 +64,8 @@
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="$router.push(`/projects/${row.id}`)">查看</el-button>
-            <el-button type="primary" link @click="handleEdit(row)" v-if="userStore.isAdmin">编辑</el-button>
-            <el-button type="danger" link @click="handleDelete(row)" v-if="userStore.isAdmin">删除</el-button>
+            <el-button type="primary" link @click="$router.push(`/projects/${row.id}/edit`)">编辑</el-button>
+            <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -89,10 +89,8 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useProjectStore } from '@/stores/project'
-import { useUserStore } from '@/stores/user'
 import { Plus, Search } from '@element-plus/icons-vue'
 
-const userStore = useUserStore()
 const projectStore = useProjectStore()
 
 const searchKeyword = ref('')
@@ -125,10 +123,6 @@ const fetchProjects = async () => {
 const handleSearch = () => {
   pagination.page = 1
   fetchProjects()
-}
-
-const handleEdit = (_row: any) => {
-  ElMessage.info('编辑功能开发中')
 }
 
 const handleDelete = async (row: any) => {

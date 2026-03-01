@@ -42,7 +42,7 @@
           <el-menu-item index="/my-vulnerabilities">我的漏洞</el-menu-item>
         </el-sub-menu>
 
-        <el-sub-menu index="review" v-if="userStore.isAdmin">
+        <el-sub-menu index="review">
           <template #title>
             <el-icon><DocumentChecked /></el-icon>
             <span>审核管理</span>
@@ -77,7 +77,7 @@
           <el-dropdown @command="handleCommand">
             <span class="user-dropdown">
               <el-avatar :size="36" :icon="UserFilled" />
-              <span class="username">{{ userStore.user?.username || '未登录' }}</span>
+              <span class="username">Admin</span>
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
@@ -86,7 +86,7 @@
                   <el-icon><User /></el-icon>个人中心
                 </el-dropdown-item>
                 <el-dropdown-item divided command="logout">
-                  <el-icon><SwitchButton /></el-icon>退出登录
+                  <el-icon><SwitchButton /></el-icon>退出
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -104,7 +104,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useUserStore } from '@/stores/user'
 import { ElMessage } from 'element-plus'
 import {
   Coordinate,
@@ -122,7 +121,6 @@ import {
 
 const route = useRoute()
 const router = useRouter()
-const userStore = useUserStore()
 
 const isCollapsed = ref(false)
 const activeMenu = computed(() => route.path)
@@ -165,9 +163,7 @@ const toggleCollapse = () => {
 
 const handleCommand = (command: string) => {
   if (command === 'logout') {
-    userStore.logout()
-    ElMessage.success('已退出登录')
-    router.push('/login')
+    ElMessage.info('Demo 模式，无需登录')
   } else if (command === 'profile') {
     router.push('/profile')
   }

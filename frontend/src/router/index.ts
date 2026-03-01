@@ -1,22 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { useUserStore } from '@/stores/user'
 
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'Home',
     component: () => import('@/views/Home.vue')
-  },
-  {
-    path: '/login',
-    name: 'Login',
-    component: () => import('@/views/Login.vue')
-  },
-  {
-    path: '/register',
-    name: 'Register',
-    component: () => import('@/views/Register.vue')
   },
   {
     path: '/projects',
@@ -26,8 +15,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/projects/create',
     name: 'CreateProject',
-    component: () => import('@/views/ProjectForm.vue'),
-    meta: { requiresAuth: true }
+    component: () => import('@/views/ProjectForm.vue')
   },
   {
     path: '/projects/:id',
@@ -37,8 +25,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/projects/:id/edit',
     name: 'EditProject',
-    component: () => import('@/views/ProjectForm.vue'),
-    meta: { requiresAuth: true }
+    component: () => import('@/views/ProjectForm.vue')
   },
   {
     path: '/vulnerabilities',
@@ -63,38 +50,23 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/reviews',
     name: 'Reviews',
-    component: () => import('@/views/Reviews.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true }
+    component: () => import('@/views/Reviews.vue')
   },
   {
     path: '/my-vulnerabilities',
     name: 'MyVulnerabilities',
-    component: () => import('@/views/MyVulnerabilities.vue'),
-    meta: { requiresAuth: true }
+    component: () => import('@/views/MyVulnerabilities.vue')
   },
   {
     path: '/profile',
     name: 'Profile',
-    component: () => import('@/views/Profile.vue'),
-    meta: { requiresAuth: true }
+    component: () => import('@/views/Profile.vue')
   }
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes
-})
-
-router.beforeEach((to, _from, next) => {
-  const userStore = useUserStore()
-
-  if (to.meta.requiresAuth && !userStore.isAuthenticated) {
-    next({ name: 'Login', query: { redirect: to.fullPath } })
-  } else if (to.meta.requiresAdmin && !userStore.isAdmin) {
-    next({ name: 'Home' })
-  } else {
-    next()
-  }
 })
 
 export default router
