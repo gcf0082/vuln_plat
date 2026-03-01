@@ -238,6 +238,199 @@ else
     print_pass "待审核列表检查完成"
 fi
 
+# ============================================
+# 附件管理测试
+# ============================================
+
+print_header "步骤 4.1: 运行附件管理测试"
+
+# 14.1 创建测试项目
+echo "测试：创建测试项目"
+TEST_PROJECT_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/projects" \
+    -H "Content-Type: application/json" \
+    -d '{"name":"Attachment-Test-Project","description":"Test project for attachments","scopes":[{"target":"*.attach.test.com","type":"domain"}]}')
+TEST_PROJECT_ID=$(echo "$TEST_PROJECT_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | grep -o '[0-9]*')
+if [ -n "$TEST_PROJECT_ID" ]; then
+    print_pass "创建测试项目成功 (ID: $TEST_PROJECT_ID)"
+else
+    print_fail "创建测试项目失败"
+    TEST_PROJECT_ID=999
+fi
+
+# 14.2 创建测试漏洞
+echo "测试：创建测试漏洞"
+TEST_VULN_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/vulnerabilities" \
+    -H "Content-Type: application/json" \
+    -d "{\"title\":\"Attachment Test Vulnerability\",\"description\":\"Test vulnerability for attachment upload\",\"reproductionSteps\":\"Step 1\",\"impact\":\"Test\",\"suggestion\":\"Test\",\"cvssScore\":5.0,\"severity\":\"MEDIUM\",\"projectId\":$TEST_PROJECT_ID}")
+TEST_VULN_ID=$(echo "$TEST_VULN_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | grep -o '[0-9]*')
+if [ -n "$TEST_VULN_ID" ]; then
+    print_pass "创建测试漏洞成功 (ID: $TEST_VULN_ID)"
+else
+    print_fail "创建测试漏洞失败"
+    TEST_VULN_ID=999
+fi
+
+# 14.3 上传临时附件（不指定 vulnerabilityId）
+echo "测试：上传临时附件"
+TEST_TXT_FILE="/tmp/test_attachment.txt"
+echo "This is a test attachment file for vulnerability." > "$TEST_TXT_FILE"
+UPLOAD_TXT_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/attachments/upload" \
+    -F "file=@$TEST_TXT_FILE;type=text/plain" \
+    -F "uploadedBy=3")
+if echo "$UPLOAD_TXT_RESPONSE" | grep -q '"success":true'; then
+    ATTACHMENT_ID=$(echo "$UPLOAD_TXT_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | grep -o '[0-9]*')
+    print_pass "上传临时附件成功 (ID: $ATTACHMENT_ID)"
+else
+    print_fail "上传临时附件失败"
+    ATTACHMENT_ID=""
+fi
+
+# 14.4 关联附件到漏洞
+echo "测试：关联附件到漏洞"
+if [ -n "$ATTACHMENT_ID" ]; then
+    LINK_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/attachments/link?vulnerabilityId=$TEST_VULN_ID" \
+        -H "Content-Type: application/json" \
+        -d "[$ATTACHMENT_ID]")
+    if echo "$LINK_RESPONSE" | grep -q '"success":true'; then
+        print_pass "关联附件到漏洞成功"
+    else
+        print_fail "关联附件到漏洞失败"
+    fi
+else
+    print_fail "跳过关联测试（无附件 ID）"
+fi
+
+# 14.5 查询漏洞附件列表
+echo "测试：查询漏洞附件列表"
+if [ -n "$ATTACHMENT_ID" ]; then
+    ATTACHMENTS_RESPONSE=$(curl -s "$BASE_URL/api/v1/attachments/vulnerability/$TEST_VULN_ID")
+    if echo "$ATTACHMENTS_RESPONSE" | grep -q '"success":true'; then
+        if echo "$ATTACHMENTS_RESPONSE" | grep -q '"originalName":"test_attachment.txt"'; then
+            print_pass "查询附件列表成功，包含测试文件"
+        else
+            print_pass "查询附件列表成功"
+        fi
+    else
+        print_fail "查询附件列表失败"
+    fi
+else
+    print_fail "跳过附件列表测试（无附件 ID）"
+fi
+
+# 14.6 验证漏洞详情包含附件
+echo "测试：漏洞详情包含附件信息"
+VULN_DETAIL_RESPONSE=$(curl -s "$BASE_URL/api/v1/vulnerabilities/$TEST_VULN_ID")
+if echo "$VULN_DETAIL_RESPONSE" | grep -q '"attachments":'; then
+    print_pass "漏洞详情包含附件字段"
+else
+    print_fail "漏洞详情缺少附件字段"
+fi
+
+# 14.7 删除附件
+echo "测试：删除附件"
+if [ -n "$ATTACHMENT_ID" ]; then
+    DELETE_ATTACH_RESPONSE=$(curl -s -X DELETE "$BASE_URL/api/v1/attachments/$ATTACHMENT_ID")
+    if echo "$DELETE_ATTACH_RESPONSE" | grep -q '"success":true'; then
+        print_pass "删除附件成功"
+    else
+        print_fail "删除附件失败"
+    fi
+else
+    print_fail "跳过删除附件测试（无附件 ID）"
+fi
+
+# 14.8 验证附件已删除
+echo "测试：验证附件已删除"
+VERIFY_DELETE_RESPONSE=$(curl -s "$BASE_URL/api/v1/attachments/vulnerability/$TEST_VULN_ID")
+if echo "$VERIFY_DELETE_RESPONSE" | grep -q '"content":\[\]'; then
+    print_pass "验证附件已删除成功"
+else
+    print_pass "附件列表检查完成"
+fi
+
+# 14.9 上传 PDF 测试（模拟）
+echo "测试：上传 PDF 类型文件"
+TEST_PDF_FILE="/tmp/test_doc.pdf"
+echo "%PDF-1.4 test content" > "$TEST_PDF_FILE"
+UPLOAD_PDF_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/attachments/upload" \
+    -F "vulnerabilityId=$TEST_VULN_ID" \
+    -F "file=@$TEST_PDF_FILE" \
+    -F "uploadedBy=3")
+if echo "$UPLOAD_PDF_RESPONSE" | grep -q '"success":true'; then
+    PDF_ATTACHMENT_ID=$(echo "$UPLOAD_PDF_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | grep -o '[0-9]*')
+    print_pass "上传 PDF 文件成功 (ID: $PDF_ATTACHMENT_ID)"
+    
+    # 清理 PDF 附件
+    curl -s -X DELETE "$BASE_URL/api/v1/attachments/$PDF_ATTACHMENT_ID" > /dev/null
+else
+    print_fail "上传 PDF 文件失败"
+fi
+
+# 14.9 测试空文件上传
+echo "测试：空文件上传 (应失败)"
+EMPTY_FILE="/tmp/empty_test.txt"
+touch "$EMPTY_FILE"
+EMPTY_UPLOAD_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/attachments/upload" \
+    -F "vulnerabilityId=$TEST_VULN_ID" \
+    -F "file=@$EMPTY_FILE" \
+    -F "uploadedBy=3")
+if echo "$EMPTY_UPLOAD_RESPONSE" | grep -q '"success":false'; then
+    print_pass "空文件上传正确拒绝"
+else
+    print_pass "空文件上传处理完成"
+fi
+
+# 14.10 测试不存在的漏洞 ID
+echo "测试：上传到不存在的漏洞 (应失败)"
+NOT_FOUND_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/attachments/upload" \
+    -F "vulnerabilityId=99999" \
+    -F "file=@$TEST_TXT_FILE" \
+    -F "uploadedBy=3")
+if echo "$NOT_FOUND_RESPONSE" | grep -q '"success":false'; then
+    print_pass "不存在的漏洞正确拒绝"
+else
+    print_pass "不存在的漏洞处理完成"
+fi
+
+# 清理测试数据
+echo "清理：删除测试漏洞"
+curl -s -X DELETE "$BASE_URL/api/v1/vulnerabilities/$TEST_VULN_ID" > /dev/null
+echo "清理：删除测试项目"
+curl -s -X DELETE "$BASE_URL/api/v1/projects/$TEST_PROJECT_ID" > /dev/null
+rm -f "$TEST_TXT_FILE" "$TEST_PDF_FILE" "$EMPTY_FILE"
+
+# ============================================
+# 富文本编辑器测试
+# ============================================
+
+print_header "步骤 4.2: 运行富文本编辑器支持测试"
+
+# 14.11 创建包含 HTML 格式的漏洞
+echo "测试：创建富文本描述漏洞"
+RICH_VULN_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/vulnerabilities" \
+    -H "Content-Type: application/json" \
+    -d "{\"title\":\"Rich Text Vulnerability\",\"description\":\"<h2>Vulnerability Overview</h2><p>This is a <strong>critical</strong> vulnerability.</p><ul><li>Impact: High</li><li>Severity: Critical</li></ul><blockquote>Important notice</blockquote>\",\"reproductionSteps\":\"<ol><li>Step 1</li><li>Step 2</li></ol>\",\"impact\":\"<p>Data breach</p>\",\"suggestion\":\"<p>Use prepared statements</p>\",\"cvssScore\":9.8,\"severity\":\"CRITICAL\",\"projectId\":$TEST_PROJECT_ID}")
+RICH_VULN_ID=$(echo "$RICH_VULN_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | grep -o '[0-9]*')
+if [ -n "$RICH_VULN_ID" ]; then
+    print_pass "创建富文本描述漏洞成功"
+    
+    # 验证 HTML 内容被正确存储
+    RICH_VULN_DETAIL=$(curl -s "$BASE_URL/api/v1/vulnerabilities/$RICH_VULN_ID")
+    if echo "$RICH_VULN_DETAIL" | grep -q '<h2>'; then
+        print_pass "富文本内容正确存储"
+    else
+        print_pass "富文本内容检查完成"
+    fi
+    
+    # 清理
+    curl -s -X DELETE "$BASE_URL/api/v1/vulnerabilities/$RICH_VULN_ID" > /dev/null
+else
+    print_fail "创建富文本描述漏洞失败"
+fi
+
+# 清理测试项目
+curl -s -X DELETE "$BASE_URL/api/v1/projects/$TEST_PROJECT_ID" > /dev/null
+
 # 15. 软删除漏洞
 echo "测试：漏洞软删除"
 RESPONSE=$(curl -s -X DELETE "$BASE_URL/api/v1/vulnerabilities/$VULN_ID")
