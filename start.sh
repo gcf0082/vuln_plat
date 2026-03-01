@@ -9,6 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/backend"
 
 PROFILE="${1:-dev}"
+HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8080}"
 
 echo "======================================"
@@ -44,7 +45,7 @@ mvn clean package -DskipTests -q
 
 # 启动应用
 echo ""
-echo "🚀 启动应用 (端口：$PORT, 环境：$PROFILE)..."
+echo "🚀 启动应用 (监听：$HOST:$PORT, 环境：$PROFILE)..."
 echo "   日志文件：/tmp/vulnplanet.log"
 echo ""
 
@@ -52,6 +53,7 @@ nohup java -jar \
     target/vuln-plat-backend-0.0.1-SNAPSHOT.jar \
     --spring.profiles.active=$PROFILE \
     --server.port=$PORT \
+    --server.address=$HOST \
     > /tmp/vulnplanet.log 2>&1 &
 
 PID=$!
@@ -67,7 +69,11 @@ for i in {1..30}; do
         echo "  ✅ 应用启动成功！"
         echo "======================================"
         echo ""
-        echo "  📍 访问地址：http://localhost:$PORT"
+        if [ "$HOST" = "0.0.0.0" ]; then
+            echo "  📍 访问地址：http://<IP>:$PORT 或 http://localhost:$PORT"
+        else
+            echo "  📍 访问地址：http://$HOST:$PORT"
+        fi
         echo "  📊 健康检查：http://localhost:$PORT/api/v1/home/stats"
         echo "  📝 日志文件：/tmp/vulnplanet.log"
         echo ""

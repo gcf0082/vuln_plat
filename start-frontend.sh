@@ -8,6 +8,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/frontend"
 
+HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-3000}"
 BACKEND_URL="${BACKEND_URL:-http://localhost:8080}"
 
@@ -30,7 +31,7 @@ fi
 
 # 启动开发服务器
 echo ""
-echo "🚀 启动开发服务器 (端口：$PORT)..."
+echo "🚀 启动开发服务器 (监听：$HOST:$PORT)..."
 echo "   后端 API: $BACKEND_URL"
 echo ""
 
@@ -38,7 +39,7 @@ echo ""
 export VITE_API_PROXY_TARGET=$BACKEND_URL
 
 # 使用 nohup 后台运行
-nohup npm run dev -- --port $PORT --host > /tmp/vulnplanet-frontend.log 2>&1 &
+nohup npm run dev -- --port $PORT --host $HOST > /tmp/vulnplanet-frontend.log 2>&1 &
 
 PID=$!
 echo "✅ 前端已启动 (PID: $PID)"
@@ -53,7 +54,11 @@ for i in {1..15}; do
         echo "  ✅ 前端启动成功！"
         echo "======================================"
         echo ""
-        echo "  📍 访问地址：http://localhost:$PORT"
+        if [ "$HOST" = "0.0.0.0" ]; then
+            echo "  📍 访问地址：http://<IP>:$PORT 或 http://localhost:$PORT"
+        else
+            echo "  📍 访问地址：http://$HOST:$PORT"
+        fi
         echo "  📝 日志文件：/tmp/vulnplanet-frontend.log"
         echo ""
         echo "  停止命令：./stop-frontend.sh"

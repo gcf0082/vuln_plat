@@ -6,7 +6,6 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/frontend"
 
 PORT="${PORT:-3000}"
 
@@ -31,7 +30,7 @@ if [ -n "$FRONTEND_PID" ]; then
     
     echo "✅ 前端已停止"
 else
-    echo "ℹ️  未找到运行中的前端进程"
+    echo "ℹ️  未找到运行中的前端进程 (端口：$PORT)"
 fi
 
 echo ""
