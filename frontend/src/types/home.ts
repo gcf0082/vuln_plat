@@ -10,9 +10,9 @@ export interface HomeStats {
   recent_vulnerabilities: Array<{
     id: number
     title: string
-    vulnerability_type: string
+    vulnerabilityType: string
     severity: string
     submitted_at: string
-    project_name: string
+    projectName: string
   }>
 }
