@@ -8,6 +8,7 @@ public class ReviewResponse {
     private Long id;
     private String title;
     private String description;
+    private String vulnerabilityType;
     private SeverityLevel severity;
     private Double cvssScore;
     private VulnerabilityStatus status;
@@ -26,6 +27,8 @@ public class ReviewResponse {
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getVulnerabilityType() { return vulnerabilityType; }
+    public void setVulnerabilityType(String vulnerabilityType) { this.vulnerabilityType = vulnerabilityType; }
     public SeverityLevel getSeverity() { return severity; }
     public void setSeverity(SeverityLevel severity) { this.severity = severity; }
     public Double getCvssScore() { return cvssScore; }

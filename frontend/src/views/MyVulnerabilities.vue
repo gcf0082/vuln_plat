@@ -31,11 +31,12 @@
       </div>
 
       <el-table :data="vulnerabilities" v-loading="loading" style="width: 100%">
-        <el-table-column prop="title" label="漏洞标题" min-width="250">
+        <el-table-column prop="title" label="漏洞标题" min-width="220">
           <template #default="{ row }">
             <router-link :to="`/vulnerabilities/${row.id}`" class="vuln-link">{{ row.title }}</router-link>
           </template>
         </el-table-column>
+        <el-table-column prop="vulnerabilityType" label="漏洞类型" width="120" />
         <el-table-column prop="projectName" label="所属项目" width="150" />
         <el-table-column prop="severity" label="严重程度" width="100">
           <template #default="{ row }">

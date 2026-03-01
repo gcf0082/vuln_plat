@@ -11,4 +11,6 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     Page<Project> findByActiveTrue(Pageable pageable);
     
     boolean existsByName(String name);
+    
+    long countByStatus(String status);
 }

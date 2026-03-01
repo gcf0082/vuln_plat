@@ -1,5 +1,6 @@
 package com.vulnplanet.service;
 
+import com.vulnplanet.entity.SeverityLevel;
 import com.vulnplanet.entity.VulnerabilityStatus;
 import com.vulnplanet.dto.home.HomeStatsResponse;
 import com.vulnplanet.repository.VulnerabilityRepository;
@@ -11,6 +12,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -34,10 +41,15 @@ class HomeStatsServiceTest {
     void setUp() {
         // Mock data setup
         when(vulnerabilityRepository.countByDeletedAtIsNull()).thenReturn(50L);
-        when(vulnerabilityRepository.countByStatusAndDeletedAtIsNull(VulnerabilityStatus.PENDING_REVIEW)).thenReturn(5L);
-        when(vulnerabilityRepository.countByStatusAndDeletedAtIsNull(VulnerabilityStatus.APPROVED)).thenReturn(30L);
         when(projectRepository.count()).thenReturn(10L);
-        when(userRepository.count()).thenReturn(100L);
+        when(projectRepository.countByStatus("active")).thenReturn(8L);
+        when(userRepository.countByRole("SUBMITTER")).thenReturn(25L);
+        when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.CRITICAL)).thenReturn(5L);
+        when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.HIGH)).thenReturn(10L);
+        when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.MEDIUM)).thenReturn(20L);
+        when(vulnerabilityRepository.countBySeverityAndDeletedAtIsNull(SeverityLevel.LOW)).thenReturn(15L);
+        when(vulnerabilityRepository.findByDeletedAtIsNull(any(PageRequest.class)))
+            .thenReturn(new PageImpl<>(Collections.emptyList()));
     }
     
     @Test
@@ -48,15 +60,17 @@ class HomeStatsServiceTest {
         // then
         assertNotNull(result);
         assertEquals(50, result.getTotalVulnerabilities());
-        assertEquals(5, result.getPendingReviews());
-        assertEquals(30, result.getApprovedVulnerabilities());
         assertEquals(10, result.getTotalProjects());
-        assertEquals(100, result.getTotalUsers());
+        assertEquals(8, result.getActiveProjects());
+        assertEquals(25, result.getTotalSubmitters());
+        assertEquals(5, result.getSeverityCritical());
+        assertEquals(10, result.getSeverityHigh());
+        assertEquals(20, result.getSeverityMedium());
+        assertEquals(15, result.getSeverityLow());
         
         verify(vulnerabilityRepository).countByDeletedAtIsNull();
-        verify(vulnerabilityRepository).countByStatusAndDeletedAtIsNull(VulnerabilityStatus.PENDING_REVIEW);
-        verify(vulnerabilityRepository).countByStatusAndDeletedAtIsNull(VulnerabilityStatus.APPROVED);
         verify(projectRepository).count();
-        verify(userRepository).count();
+        verify(projectRepository).countByStatus("active");
+        verify(userRepository).countByRole("SUBMITTER");
     }
 }

@@ -49,7 +49,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="projectName" label="所属项目" width="150" />
-        <el-table-column prop="vulnerabilityType" label="类型" width="140" />
+        <el-table-column prop="vulnerabilityType" label="漏洞类型" width="140" />
         <el-table-column prop="severity" label="严重程度" width="100">
           <template #default="{ row }">
             <el-tag :type="getSeverityType(row.severity)" size="small">

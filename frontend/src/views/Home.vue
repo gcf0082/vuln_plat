@@ -64,8 +64,9 @@
             </div>
           </template>
           <el-table :data="stats.recent_vulnerabilities || []" style="width: 100%" :height="400">
-            <el-table-column prop="title" label="漏洞标题" min-width="200" show-overflow-tooltip />
-            <el-table-column prop="project_name" label="所属项目" width="150" />
+            <el-table-column prop="title" label="漏洞标题" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="vulnerabilityType" label="漏洞类型" width="120" />
+            <el-table-column prop="projectName" label="所属项目" width="140" />
             <el-table-column prop="severity" label="严重程度" width="100">
               <template #default="{ row }">
                 <el-tag :type="getSeverityType(row.severity)" size="small">

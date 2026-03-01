@@ -95,6 +95,7 @@ public class ReviewService {
         response.setId(vulnerability.getId());
         response.setTitle(vulnerability.getTitle());
         response.setDescription(vulnerability.getDescription());
+        response.setVulnerabilityType(vulnerability.getVulnerabilityType());
         response.setSeverity(vulnerability.getSeverity());
         response.setCvssScore(vulnerability.getCvssScore());
         response.setStatus(vulnerability.getStatus());

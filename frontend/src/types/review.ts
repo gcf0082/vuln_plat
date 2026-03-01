@@ -7,6 +7,7 @@ export interface ReviewRequest {
   submitterId: number
   submitterName: string
   severity: string
+  vulnerabilityType: string
   submittedAt: string
 }
 
