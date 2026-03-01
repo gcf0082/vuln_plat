@@ -1,5 +1,5 @@
 <template>
-  <div class="vulnerabilities-container">
+  <div class="page-container">
     <div class="page-header">
       <h1>漏洞广场</h1>
       <el-button type="primary" @click="$router.push('/vulnerabilities/create')">
@@ -14,21 +14,21 @@
           v-model="searchKeyword"
           placeholder="搜索漏洞标题"
           clearable
-          style="width: 300px"
+          class="search-input"
           @clear="handleSearch"
         >
           <template #append>
             <el-button @click="handleSearch"><el-icon><Search /></el-icon></el-button>
           </template>
         </el-input>
-        <el-select v-model="filterStatus" placeholder="漏洞状态" clearable style="width: 150px" @change="handleSearch">
+        <el-select v-model="filterStatus" placeholder="漏洞状态" clearable class="filter-select" @change="handleSearch">
           <el-option label="草稿" value="draft" />
           <el-option label="已提交" value="submitted" />
           <el-option label="审核中" value="triage" />
           <el-option label="已解决" value="resolved" />
           <el-option label="已关闭" value="closed" />
         </el-select>
-        <el-select v-model="filterSeverity" placeholder="严重程度" clearable style="width: 150px" @change="handleSearch">
+        <el-select v-model="filterSeverity" placeholder="严重程度" clearable class="filter-select" @change="handleSearch">
           <el-option label="信息" value="info" />
           <el-option label="低危" value="low" />
           <el-option label="中危" value="medium" />
@@ -37,13 +37,19 @@
         </el-select>
       </div>
 
-      <el-table :data="vulnerabilityStore.vulnerabilities" v-loading="vulnerabilityStore.loading" style="width: 100%">
-        <el-table-column prop="title" label="漏洞标题" min-width="250">
+      <el-table 
+        :data="vulnerabilityStore.vulnerabilities" 
+        v-loading="vulnerabilityStore.loading" 
+        style="width: 100%"
+        :header-cell-style="{ background: '#fafafa', color: '#303133' }"
+      >
+        <el-table-column prop="title" label="漏洞标题" min-width="250" show-overflow-tooltip>
           <template #default="{ row }">
             <router-link :to="`/vulnerabilities/${row.id}`" class="vuln-link">{{ row.title }}</router-link>
           </template>
         </el-table-column>
         <el-table-column prop="project_name" label="所属项目" width="150" />
+        <el-table-column prop="vulnerability_type" label="类型" width="140" />
         <el-table-column prop="severity" label="严重程度" width="100">
           <template #default="{ row }">
             <el-tag :type="getSeverityType(row.severity)" size="small">
@@ -59,7 +65,12 @@
           </template>
         </el-table-column>
         <el-table-column prop="cvss_score" label="CVSS" width="80" />
-        <el-table-column prop="submitted_at" label="提交时间" width="180" />
+        <el-table-column prop="submitted_at" label="提交时间" width="160" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="$router.push(`/vulnerabilities/${row.id}`)">查看</el-button>
+          </template>
+        </el-table-column>
       </el-table>
 
       <div class="pagination">
@@ -167,31 +178,25 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.vulnerabilities-container {
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
 .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.page-header h1 {
-  font-size: 24px;
-  color: #303133;
+  margin-bottom: 20px;
 }
 
 .filter-bar {
-  display: flex;
-  gap: 16px;
   margin-bottom: 16px;
+}
+
+.search-input {
+  width: 300px;
+}
+
+.filter-select {
+  width: 150px;
 }
 
 .vuln-link {
   color: #409eff;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -200,8 +205,18 @@ onMounted(() => {
 }
 
 .pagination {
-  margin-top: 24px;
+  margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .search-input {
+    width: 100%;
+  }
+  
+  .filter-select {
+    width: 100%;
+  }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
-  <div class="projects-container">
+  <div class="page-container">
     <div class="page-header">
-      <h1>项目列表</h1>
+      <h1>项目管理</h1>
       <el-button type="primary" @click="showCreateDialog = true" v-if="userStore.isAdmin">
         <el-icon><Plus /></el-icon>
         创建项目
@@ -14,32 +14,38 @@
           v-model="searchKeyword"
           placeholder="搜索项目名称或描述"
           clearable
-          style="width: 300px"
+          class="search-input"
           @clear="handleSearch"
         >
           <template #append>
             <el-button @click="handleSearch"><el-icon><Search /></el-icon></el-button>
           </template>
         </el-input>
-        <el-select v-model="filterStatus" placeholder="项目状态" clearable style="width: 150px" @change="handleSearch">
+        <el-select v-model="filterStatus" placeholder="项目状态" clearable class="filter-select" @change="handleSearch">
           <el-option label="草稿" value="draft" />
           <el-option label="进行中" value="active" />
           <el-option label="已暂停" value="paused" />
           <el-option label="已归档" value="archived" />
         </el-select>
-        <el-select v-model="filterType" placeholder="项目类型" clearable style="width: 150px" @change="handleSearch">
+        <el-select v-model="filterType" placeholder="项目类型" clearable class="filter-select" @change="handleSearch">
           <el-option label="公开" value="public" />
           <el-option label="私有" value="private" />
         </el-select>
       </div>
 
-      <el-table :data="projectStore.projects" v-loading="projectStore.loading" style="width: 100%">
+      <el-table 
+        :data="projectStore.projects" 
+        v-loading="projectStore.loading" 
+        style="width: 100%"
+        :header-cell-style="{ background: '#fafafa', color: '#303133' }"
+      >
         <el-table-column prop="name" label="项目名称" min-width="200">
           <template #default="{ row }">
             <router-link :to="`/projects/${row.id}`" class="project-link">{{ row.name }}</router-link>
           </template>
         </el-table-column>
-        <el-table-column prop="description" label="描述" min-width="300" show-overflow-tooltip />
+        <el-table-column prop="slug" label="标识" width="150" />
+        <el-table-column prop="description" label="描述" min-width="250" show-overflow-tooltip />
         <el-table-column prop="project_type" label="类型" width="100">
           <template #default="{ row }">
             <el-tag :type="row.project_type === 'public' ? 'success' : ''" size="small">
@@ -54,8 +60,8 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column prop="created_at" label="创建时间" width="160" />
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="$router.push(`/projects/${row.id}`)">查看</el-button>
             <el-button type="primary" link @click="handleEdit(row)" v-if="userStore.isAdmin">编辑</el-button>
@@ -77,39 +83,51 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="showCreateDialog" title="创建项目" width="600px">
+    <el-dialog v-model="showCreateDialog" title="创建项目" width="700px" :close-on-click-modal="false">
       <el-form
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="100px"
+        label-width="120px"
       >
-        <el-form-item label="项目名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入项目名称" />
-        </el-form-item>
-        <el-form-item label="项目标识" prop="slug">
-          <el-input v-model="form.slug" placeholder="请输入项目标识（英文）" />
-        </el-form-item>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="项目名称" prop="name">
+              <el-input v-model="form.name" placeholder="请输入项目名称" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="项目标识" prop="slug">
+              <el-input v-model="form.slug" placeholder="example-project" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-form-item label="项目描述" prop="description">
           <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入项目描述" />
         </el-form-item>
-        <el-form-item label="项目类型" prop="project_type">
-          <el-radio-group v-model="form.project_type">
-            <el-radio label="public">公开</el-radio>
-            <el-radio label="private">私有</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="可见性" prop="visibility">
-          <el-radio-group v-model="form.visibility">
-            <el-radio label="global">全局可见</el-radio>
-            <el-radio label="private">私有可见</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="项目类型" prop="project_type">
+              <el-radio-group v-model="form.project_type">
+                <el-radio label="public">公开</el-radio>
+                <el-radio label="private">私有</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="可见性" prop="visibility">
+              <el-radio-group v-model="form.visibility">
+                <el-radio label="global">全局可见</el-radio>
+                <el-radio label="private">私有可见</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-form-item label="披露政策" prop="disclosure_policy">
           <el-input v-model="form.disclosure_policy" type="textarea" :rows="3" placeholder="漏洞披露政策（可选）" />
         </el-form-item>
         <el-form-item label="项目规则" prop="rules">
-          <el-input v-model="form.rules" type="textarea" :rows="3" placeholder="测试规则（可选）" />
+          <el-input v-model="form.rules" type="textarea" :rows="4" placeholder="测试规则（可选）" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -157,7 +175,10 @@ const form = reactive<CreateProjectRequest>({
 
 const rules: FormRules = {
   name: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
-  slug: [{ required: true, message: '请输入项目标识', trigger: 'blur' }],
+  slug: [
+    { required: true, message: '请输入项目标识', trigger: 'blur' },
+    { pattern: /^[a-z0-9-]+$/, message: '只能包含小写字母、数字和短横线', trigger: 'blur' }
+  ],
   description: [{ required: true, message: '请输入项目描述', trigger: 'blur' }]
 }
 
@@ -202,7 +223,7 @@ const handleSubmit = async () => {
   })
 }
 
-const handleEdit = (_row: any) => {
+const handleEdit = (row: any) => {
   ElMessage.info('编辑功能开发中')
 }
 
@@ -256,31 +277,25 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.projects-container {
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
 .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.page-header h1 {
-  font-size: 24px;
-  color: #303133;
+  margin-bottom: 20px;
 }
 
 .filter-bar {
-  display: flex;
-  gap: 16px;
   margin-bottom: 16px;
+}
+
+.search-input {
+  width: 320px;
+}
+
+.filter-select {
+  width: 160px;
 }
 
 .project-link {
   color: #409eff;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -289,8 +304,18 @@ onMounted(() => {
 }
 
 .pagination {
-  margin-top: 24px;
+  margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .search-input {
+    width: 100%;
+  }
+  
+  .filter-select {
+    width: 100%;
+  }
 }
 </style>
