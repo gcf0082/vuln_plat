@@ -74,9 +74,9 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="submitted_at" label="提交时间" width="160">
+            <el-table-column prop="submittedAt" label="提交时间" width="160">
               <template #default="{ row }">
-                {{ formatDateTime(row.submitted_at) }}
+                {{ formatDateTime(row.submittedAt) }}
               </template>
             </el-table-column>
           </el-table>

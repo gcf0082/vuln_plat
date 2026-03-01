@@ -44,7 +44,6 @@
             <router-link :to="`/projects/${row.id}`" class="project-link">{{ row.name }}</router-link>
           </template>
         </el-table-column>
-        <el-table-column prop="slug" label="标识" width="150" />
         <el-table-column prop="description" label="描述" min-width="250" show-overflow-tooltip />
         <el-table-column prop="project_type" label="类型" width="100">
           <template #default="{ row }">
@@ -60,7 +59,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" label="创建时间" width="160" />
+        <el-table-column prop="createdAt" label="创建时间" width="160" />
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="$router.push(`/projects/${row.id}`)">查看</el-button>
