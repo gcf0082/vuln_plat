@@ -24,9 +24,21 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Projects.vue')
   },
   {
+    path: '/projects/create',
+    name: 'CreateProject',
+    component: () => import('@/views/ProjectForm.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/projects/:id',
     name: 'ProjectDetail',
     component: () => import('@/views/ProjectDetail.vue')
+  },
+  {
+    path: '/projects/:id/edit',
+    name: 'EditProject',
+    component: () => import('@/views/ProjectForm.vue'),
+    meta: { requiresAuth: true }
   },
   {
     path: '/vulnerabilities',

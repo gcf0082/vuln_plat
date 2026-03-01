@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-header">
       <h1>项目管理</h1>
-      <el-button type="primary" @click="showCreateDialog = true" v-if="userStore.isAdmin">
+      <el-button type="primary" @click="$router.push('/projects/create')" v-if="userStore.isAdmin">
         <el-icon><Plus /></el-icon>
         创建项目
       </el-button>
@@ -82,69 +82,14 @@
         />
       </div>
     </el-card>
-
-    <el-dialog v-model="showCreateDialog" title="创建项目" width="700px" :close-on-click-modal="false">
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-width="120px"
-      >
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="项目名称" prop="name">
-              <el-input v-model="form.name" placeholder="请输入项目名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="项目标识" prop="slug">
-              <el-input v-model="form.slug" placeholder="example-project" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="项目描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入项目描述" />
-        </el-form-item>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="项目类型" prop="project_type">
-              <el-radio-group v-model="form.project_type">
-                <el-radio label="public">公开</el-radio>
-                <el-radio label="private">私有</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="可见性" prop="visibility">
-              <el-radio-group v-model="form.visibility">
-                <el-radio label="global">全局可见</el-radio>
-                <el-radio label="private">私有可见</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="披露政策" prop="disclosure_policy">
-          <el-input v-model="form.disclosure_policy" type="textarea" :rows="3" placeholder="漏洞披露政策（可选）" />
-        </el-form-item>
-        <el-form-item label="项目规则" prop="rules">
-          <el-input v-model="form.rules" type="textarea" :rows="4" placeholder="测试规则（可选）" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="showCreateDialog = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
 import { useProjectStore } from '@/stores/project'
 import { useUserStore } from '@/stores/user'
-import type { CreateProjectRequest } from '@/types/project'
 import { Plus, Search } from '@element-plus/icons-vue'
 
 const userStore = useUserStore()
@@ -153,34 +98,12 @@ const projectStore = useProjectStore()
 const searchKeyword = ref('')
 const filterStatus = ref('')
 const filterType = ref('')
-const showCreateDialog = ref(false)
-const submitting = ref(false)
 
 const pagination = reactive({
   page: 1,
   page_size: 20,
   total: 0
 })
-
-const formRef = ref<FormInstance>()
-const form = reactive<CreateProjectRequest>({
-  name: '',
-  slug: '',
-  description: '',
-  project_type: 'public',
-  visibility: 'global',
-  disclosure_policy: '',
-  rules: ''
-})
-
-const rules: FormRules = {
-  name: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
-  slug: [
-    { required: true, message: '请输入项目标识', trigger: 'blur' },
-    { pattern: /^[a-z0-9-]+$/, message: '只能包含小写字母、数字和短横线', trigger: 'blur' }
-  ],
-  description: [{ required: true, message: '请输入项目描述', trigger: 'blur' }]
-}
 
 const fetchProjects = async () => {
   try {
@@ -204,26 +127,7 @@ const handleSearch = () => {
   fetchProjects()
 }
 
-const handleSubmit = async () => {
-  if (!formRef.value) return
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
-    submitting.value = true
-    try {
-      await projectStore.createProject(form)
-      ElMessage.success('创建成功')
-      showCreateDialog.value = false
-      fetchProjects()
-      resetForm()
-    } catch (error: any) {
-      ElMessage.error(error.response?.data?.error?.message || '创建失败')
-    } finally {
-      submitting.value = false
-    }
-  })
-}
-
-const handleEdit = (row: any) => {
+const handleEdit = (_row: any) => {
   ElMessage.info('编辑功能开发中')
 }
 
@@ -238,17 +142,6 @@ const handleDelete = async (row: any) => {
       ElMessage.error('删除失败')
     }
   }
-}
-
-const resetForm = () => {
-  form.name = ''
-  form.slug = ''
-  form.description = ''
-  form.project_type = 'public'
-  form.visibility = 'global'
-  form.disclosure_policy = ''
-  form.rules = ''
-  formRef.value?.resetFields()
 }
 
 const getStatusType = (status: string) => {

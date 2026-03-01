@@ -29,7 +29,7 @@
             <span>项目管理</span>
           </template>
           <el-menu-item index="/projects">项目列表</el-menu-item>
-          <el-menu-item index="/projects/create" v-if="userStore.isAdmin">创建项目</el-menu-item>
+          <el-menu-item index="/projects/create">创建项目</el-menu-item>
         </el-sub-menu>
 
         <el-sub-menu index="vulnerability">
