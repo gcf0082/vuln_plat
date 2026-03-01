@@ -1,34 +1,37 @@
+export type ProjectStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED'
+export type ProjectType = 'PUBLIC' | 'PRIVATE'
+export type ProjectVisibility = 'GLOBAL' | 'PRIVATE'
+
 export interface Project {
   id: number
   name: string
   slug: string
   description: string
-  project_type: 'public' | 'private'
-  visibility: 'global' | 'private'
-  status: 'draft' | 'active' | 'paused' | 'archived'
-  disclosure_policy?: string
+  projectType: ProjectType
+  visibility: ProjectVisibility
+  status: ProjectStatus
+  disclosurePolicy?: string
   rules?: string
-  created_by: number
-  created_at: string
-  updated_at?: string
+  createdBy: number
+  createdAt: string
+  updatedAt?: string
 }
 
 export interface CreateProjectRequest {
   name: string
-  slug: string
   description: string
-  project_type: 'public' | 'private'
-  visibility: 'global' | 'private'
-  disclosure_policy?: string
+  projectType: ProjectType
+  visibility: ProjectVisibility
+  disclosurePolicy?: string
   rules?: string
 }
 
 export interface UpdateProjectRequest {
   name?: string
   description?: string
-  project_type?: 'public' | 'private'
-  visibility?: 'global' | 'private'
-  status?: 'draft' | 'active' | 'paused' | 'archived'
-  disclosure_policy?: string
+  projectType?: ProjectType
+  visibility?: ProjectVisibility
+  status?: ProjectStatus
+  disclosurePolicy?: string
   rules?: string
 }

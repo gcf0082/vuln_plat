@@ -11,8 +11,8 @@
           <div>
             <h2>{{ project?.name }}</h2>
             <p class="project-meta">
-              <el-tag :type="project?.project_type === 'public' ? 'success' : ''" size="small">
-                {{ project?.project_type === 'public' ? '公开项目' : '私有项目' }}
+              <el-tag :type="project?.projectType === 'PUBLIC' ? 'success' : ''" size="small">
+                {{ project?.projectType === 'PUBLIC' ? '公开项目' : '私有项目' }}
               </el-tag>
               <el-tag :type="getStatusType(project?.status)" size="small" style="margin-left: 8px">
                 {{ getStatusText(project?.status) }}
@@ -27,9 +27,9 @@
           <el-descriptions :column="1" border>
             <el-descriptions-item label="项目标识">{{ project?.slug }}</el-descriptions-item>
             <el-descriptions-item label="可见性">
-              <el-tag size="small">{{ project?.visibility === 'global' ? '全局可见' : '私有可见' }}</el-tag>
+              <el-tag size="small">{{ project?.visibility === "GLOBAL" ? '全局可见' : '私有可见' }}</el-tag>
             </el-descriptions-item>
-            <el-descriptions-item label="创建时间">{{ formatDate(project?.created_at) }}</el-descriptions-item>
+            <el-descriptions-item label="创建时间">{{ formatDate(project?.createdAt) }}</el-descriptions-item>
             <el-descriptions-item label="项目描述">
               <div class="description-content">{{ project?.description || '暂无描述' }}</div>
             </el-descriptions-item>
@@ -44,7 +44,7 @@
             <div class="info-list">
               <div class="info-item">
                 <span class="info-label">类型</span>
-                <span class="info-value">{{ project?.project_type === 'public' ? '公开' : '私有' }}</span>
+                <span class="info-value">{{ project?.projectType === 'PUBLIC' ? '公开' : '私有' }}</span>
               </div>
               <div class="info-item">
                 <span class="info-label">状态</span>
@@ -60,7 +60,7 @@
       <el-tabs>
         <el-tab-pane label="披露政策">
           <div class="policy-content">
-            {{ project?.disclosure_policy || '暂无披露政策' }}
+            {{ project?.disclosurePolicy || '暂无披露政策' }}
           </div>
         </el-tab-pane>
         <el-tab-pane label="项目规则">

@@ -13,18 +13,9 @@
         label-width="120px"
         class="project-form"
       >
-        <el-row :gutter="20">
-          <el-col :xs="24" :sm="12">
-            <el-form-item label="项目名称" prop="name">
-              <el-input v-model="form.name" placeholder="请输入项目名称" clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :xs="24" :sm="12">
-            <el-form-item label="项目标识" prop="slug">
-              <el-input v-model="form.slug" placeholder="example-project" clearable />
-            </el-form-item>
-          </el-col>
-        </el-row>
+        <el-form-item label="项目名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入项目名称" clearable />
+        </el-form-item>
 
         <el-form-item label="项目描述" prop="description">
           <el-input
@@ -39,15 +30,15 @@
 
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="项目类型" prop="project_type">
-              <el-radio-group v-model="form.project_type">
-                <el-radio value="public">
+            <el-form-item label="项目类型" prop="projectType">
+              <el-radio-group v-model="form.projectType">
+                <el-radio value="PUBLIC">
                   <div class="radio-content">
                     <div class="radio-title">公开项目</div>
                     <div class="radio-desc">所有人可见</div>
                   </div>
                 </el-radio>
-                <el-radio value="private">
+                <el-radio value="PRIVATE">
                   <div class="radio-content">
                     <div class="radio-title">私有项目</div>
                     <div class="radio-desc">仅邀请成员可见</div>
@@ -59,8 +50,8 @@
           <el-col :xs="24" :sm="12">
             <el-form-item label="可见性" prop="visibility">
               <el-radio-group v-model="form.visibility">
-                <el-radio value="global">全局可见</el-radio>
-                <el-radio value="private">私有可见</el-radio>
+                <el-radio value="GLOBAL">全局可见</el-radio>
+                <el-radio value="PRIVATE">私有可见</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -68,9 +59,9 @@
 
         <el-divider />
 
-        <el-form-item label="披露政策" prop="disclosure_policy">
+        <el-form-item label="披露政策" prop="disclosurePolicy">
           <el-input
-            v-model="form.disclosure_policy"
+            v-model="form.disclosurePolicy"
             type="textarea"
             :rows="4"
             placeholder="说明漏洞披露政策，如：漏洞确认后 90 天公开披露"
@@ -115,11 +106,10 @@ const submitting = ref(false)
 const formRef = ref<FormInstance>()
 const form = reactive<CreateProjectRequest>({
   name: '',
-  slug: '',
   description: '',
-  project_type: 'public',
-  visibility: 'global',
-  disclosure_policy: '',
+  projectType: 'PUBLIC',
+  visibility: 'GLOBAL',
+  disclosurePolicy: '',
   rules: ''
 })
 
@@ -128,15 +118,11 @@ const rules: FormRules = {
     { required: true, message: '请输入项目名称', trigger: 'blur' },
     { min: 2, max: 50, message: '项目名称长度 2-50 个字符', trigger: 'blur' }
   ],
-  slug: [
-    { required: true, message: '请输入项目标识', trigger: 'blur' },
-    { pattern: /^[a-z0-9-]+$/, message: '只能包含小写字母、数字和短横线', trigger: 'blur' }
-  ],
   description: [
     { required: true, message: '请输入项目描述', trigger: 'blur' },
     { min: 10, message: '项目描述至少 10 个字符', trigger: 'blur' }
   ],
-  project_type: [{ required: true, message: '请选择项目类型', trigger: 'change' }],
+  projectType: [{ required: true, message: '请选择项目类型', trigger: 'change' }],
   visibility: [{ required: true, message: '请选择可见性', trigger: 'change' }]
 }
 
@@ -146,11 +132,10 @@ const fetchProject = async () => {
     const data = await projectStore.fetchProjectById(Number(route.params.id))
     if (data) {
       form.name = data.name
-      form.slug = data.slug
       form.description = data.description
-      form.project_type = data.project_type
+      form.projectType = data.projectType
       form.visibility = data.visibility
-      form.disclosure_policy = data.disclosure_policy || ''
+      form.disclosurePolicy = data.disclosurePolicy || ''
       form.rules = data.rules || ''
     }
   } catch (error: any) {
@@ -168,9 +153,9 @@ const handleSubmit = async () => {
         const updateData: UpdateProjectRequest = {
           name: form.name,
           description: form.description,
-          project_type: form.project_type,
+          projectType: form.projectType,
           visibility: form.visibility,
-          disclosure_policy: form.disclosure_policy,
+          disclosurePolicy: form.disclosurePolicy,
           rules: form.rules
         }
         await projectStore.updateProject(Number(route.params.id), updateData)
@@ -179,8 +164,6 @@ const handleSubmit = async () => {
         await projectStore.createProject(form)
         ElMessage.success('创建成功')
       }
-      // 强制刷新项目列表
-      await projectStore.fetchProjects({ page: 1, page_size: 20 })
       router.push('/projects')
     } catch (error: any) {
       ElMessage.error(error.response?.data?.error?.message || (isEdit.value ? '保存失败' : '创建失败'))

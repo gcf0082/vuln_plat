@@ -22,14 +22,14 @@
           </template>
         </el-input>
         <el-select v-model="filterStatus" placeholder="项目状态" clearable class="filter-select" @change="handleSearch">
-          <el-option label="草稿" value="draft" />
-          <el-option label="进行中" value="active" />
-          <el-option label="已暂停" value="paused" />
-          <el-option label="已归档" value="archived" />
+          <el-option label="草稿" value="DRAFT" />
+          <el-option label="进行中" value="ACTIVE" />
+          <el-option label="已暂停" value="PAUSED" />
+          <el-option label="已归档" value="ARCHIVED" />
         </el-select>
         <el-select v-model="filterType" placeholder="项目类型" clearable class="filter-select" @change="handleSearch">
-          <el-option label="公开" value="public" />
-          <el-option label="私有" value="private" />
+          <el-option label="公开" value="PUBLIC" />
+          <el-option label="私有" value="PRIVATE" />
         </el-select>
       </div>
 
@@ -48,8 +48,8 @@
         <el-table-column prop="description" label="描述" min-width="250" show-overflow-tooltip />
         <el-table-column prop="project_type" label="类型" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.project_type === 'public' ? 'success' : ''" size="small">
-              {{ row.project_type === 'public' ? '公开' : '私有' }}
+            <el-tag :type="row.projectType === 'public' ? 'success' : ''" size="small">
+              {{ row.projectType === 'public' ? '公开' : '私有' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -164,20 +164,20 @@ const handleDelete = async (row: any) => {
 
 const getStatusType = (status: string) => {
   const typeMap: Record<string, any> = {
-    draft: 'info',
-    active: 'success',
-    paused: 'warning',
-    archived: 'info'
+    DRAFT: 'info',
+    ACTIVE: 'success',
+    PAUSED: 'warning',
+    ARCHIVED: 'info'
   }
   return typeMap[status] || ''
 }
 
 const getStatusText = (status: string) => {
   const textMap: Record<string, string> = {
-    draft: '草稿',
-    active: '进行中',
-    paused: '已暂停',
-    archived: '已归档'
+    DRAFT: '草稿',
+    ACTIVE: '进行中',
+    PAUSED: '已暂停',
+    ARCHIVED: '已归档'
   }
   return textMap[status] || status
 }
