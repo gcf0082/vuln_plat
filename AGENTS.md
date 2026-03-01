@@ -23,25 +23,25 @@
 
 ```bash
 # 构建项目
-./mvnw clean package
+./mvn clean package
 
 # 运行应用
-./mvnw spring-boot:run
+./mvn spring-boot:run
 
 # 运行所有测试
-./mvnw test
+./mvn test
 
 # 运行单个测试类
-./mvnw test -Dtest=UserServiceTest
+./mvn test -Dtest=UserServiceTest
 
 # 运行单个测试方法
-./mvnw test -Dtest=UserServiceTest#test_register_success
+./mvn test -Dtest=UserServiceTest#test_register_success
 
 # 跳过测试构建
-./mvnw package -DskipTests
+./mvn package -DskipTests
 
 # 代码检查 (如果有配置)
-./mvnw checkstyle:check
+./mvn checkstyle:check
 ```
 
 ### 前端 (Vue 3 + Vite)
